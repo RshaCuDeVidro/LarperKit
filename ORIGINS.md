@@ -100,8 +100,42 @@ in both repositories.
 | `pendente/src/plugins/testdata/` | |
 | `third_party/imgui/` | Dear ImGui with the changes marked `[larperCord]` |
 | `third_party/dcimgui/` | Dear Bindings (C API of Dear ImGui) |
+| `third_party/stb/` | stb_image (moved out of `pendente/`) |
 | `pendente/third_party/lua/` | Lua 5.4 |
-| `pendente/third_party/stb/` | stb_image and friends |
+
+### Additional ports from larperCord (2026-11-28)
+
+| Path | Notes |
+| --- | --- |
+| `src/core/debounce.zig` | Generic `Debounce(T)` |
+| `src/core/png_escrita.zig` | Pure Zig PNG encoder + `stb_image` test helper |
+| `src/core/combinacao.zig` | Keybinding parser/formatter (`Ctrl+Shift+P`, etc.) |
+| `src/ui/destaque.zig` | WCAG 3:1 contrast highlight color calculation |
+| `src/ui/resize.zig` | Adapted into stateful, app-independent `lk.resize.State` |
+| `src/theme/cli.zig` | `--theme-schema`, `--theme-check`, `--theme-lsp` CLI runner |
+| `src/inspect/doca.zig` | Dock layout reservation (`right`/`bottom`/`floating`) |
+| `src/ui/wallpaper.zig` | Decoupled from larperCord settings/cache using `stb_image` + `lk.window.wake` |
+
+## larperNotes
+
+Adapted into app-independent kit modules (2026-11-28):
+
+| Path here | Path there | Notes |
+| --- | --- | --- |
+| `src/core/tabstrip.zig` | `src/core/tabstrip.zig` | Pure tab strip layout, scroll and edge-fade math |
+| `src/core/synth.zig` | `src/core/synth.zig` | Procedural subtle UI sound synthesizer |
+| `src/core/fuzzy.zig` | `src/core/fuzzy.zig` | Merged with larperCord's `fuzzy.zig`, standalone UTF-8 Latin folding |
+| `src/core/syntax.zig` | `src/ui/syntax.zig` | Merged with larperCord's `syntax.zig` (adds `diff`, Zig multiline strings, Lua block comments, Rust lifetimes) |
+| `src/core/hsv.zig` | `src/ui/theme_editor.zig` | Pure HSV/HSL conversion, quantization and hex helpers |
+| `src/theme/editor_source.zig` | `src/ui/theme_editor.zig` | Pure KDL override builder, slugify and harmonious dark/light palette generator |
+| `src/ui/toast.zig` | `src/ui/toast.zig` | Decoupled from `App`, deterministic `now_ms`, QA marks |
+| `src/ui/palette.zig` | `src/ui/palette.zig` | Generic `Ctrl+K` command palette using `core/fuzzy.zig` |
+| `src/ui/color_picker.zig` | `src/ui/theme_editor.zig` | Standalone HSV color picker widget (SV square, hue/alpha bars, hex, recents) |
+| `src/ui/tabs.zig` | `src/ui/tabs.zig` | Generic animated tab bar using `core/tabstrip.zig` |
+| `src/ui/dialog.zig` | `src/plugins/ui.zig` | Generic modal dialogs (`confirm`, `prompt`, `choose`) |
+| `src/ui/images.zig` | `src/ui/images.zig` | Async SDL3 + `stb_image` GPU texture cache with `lk.window.wake` |
+| `src/ui/sound.zig` | `src/ui/sound.zig` | Optional SDL3 subtle UI sound playback backed by `core/synth.zig` |
+| `src/ui/draw.zig` | `src/ui/draw.zig` | Added `veil`, `ring`, `hramp`, `vramp`, `easeOutBack`, `lerp`, `Scroll`, `transformVertsXY` |
 
 ### Test fixtures
 

@@ -21,6 +21,8 @@ pub const inheritance = @import("theme/heranca.zig");
 pub const bases = @import("theme/bases.zig");
 pub const custom = @import("theme/custom.zig");
 pub const theme_lsp = @import("theme/lsp_tema.zig");
+pub const theme_cli = @import("theme/cli.zig");
+pub const theme_editor = @import("theme/editor_source.zig");
 pub const theme_manager = @import("theme/manager.zig");
 /// Exemplo de registro: os componentes, as partes e os temas do larperCord.
 pub const example_cord = @import("theme/example_cord.zig");
@@ -49,6 +51,7 @@ pub const layer = @import("ui/camada.zig");
 pub const frame_stats = @import("ui/quadro.zig");
 /// As contas do papel de parede (onde a imagem cai, o vidro dos painéis por cima).
 pub const wallpaper_fit = @import("ui/wallpaper_fit.zig");
+pub const wallpaper = @import("ui/wallpaper.zig");
 // --- Janela -------------------------------------------------------------------------
 /// A janela e o laço que dorme quando nada muda: `lk.window.run(…)`, `lk.window.wake(…)`.
 pub const window = @import("platform/window.zig");
@@ -58,10 +61,30 @@ pub const window = @import("platform/window.zig");
 pub const ids = @import("ui/ids.zig");
 pub const id = ids.id;
 pub const components = @import("ui/components.zig");
+pub const toast = @import("ui/toast.zig");
+pub const palette = @import("ui/palette.zig");
+pub const color_picker = @import("ui/color_picker.zig");
+pub const tabs = @import("ui/tabs.zig");
+pub const resize = @import("ui/resize.zig");
+pub const dialog = @import("ui/dialog.zig");
+pub const images = @import("ui/images.zig");
+pub const sound = @import("ui/sound.zig");
+
+// --- Utilidades puras (sem SDL/ImGui) ------------------------------------------------
+pub const debounce = @import("core/debounce.zig");
+pub const png = @import("core/png_escrita.zig");
+pub const keybind = @import("core/combinacao.zig");
+pub const tabstrip = @import("core/tabstrip.zig");
+pub const fuzzy = @import("core/fuzzy.zig");
+pub const syntax = @import("core/syntax.zig");
+pub const synth = @import("core/synth.zig");
+pub const hsv = @import("core/hsv.zig");
+pub const highlight = @import("ui/destaque.zig");
 
 /// As marcas dos testes visuais, e o que o Inspetor grava de cada quadro.
 pub const qa = @import("ui/qa.zig");
 pub const inspector = @import("inspect/captura.zig");
+pub const inspector_dock = @import("inspect/doca.zig");
 pub const jsonx = @import("net/jsonx.zig");
 pub const lsp = @import("core/lsp.zig");
 pub const embedded = @import("core/embutido.zig");

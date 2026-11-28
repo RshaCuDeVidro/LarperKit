@@ -86,6 +86,12 @@ pub fn to(key: u32, target: f32, speed: f32) f32 {
     return gop.value_ptr.*;
 }
 
+/// Fixa `key` direto em `value` (sem animar, sem pedir quadro).
+pub fn set(key: u32, value: f32) void {
+    const gop = values.getOrPut(std.heap.c_allocator, key) catch return;
+    gop.value_ptr.* = value;
+}
+
 /// Mesmo easing de `to`, para valores guardados fora do mapa.
 pub fn step(value: f32, target: f32, speed: f32) f32 {
     // Já no alvo (quase sempre: cada hover da tela passa aqui a cada quadro): sem

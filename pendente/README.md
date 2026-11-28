@@ -13,6 +13,6 @@ the same path outside this folder once it compiles and its tests run:
 | `src/plugins/`, `src/ui/plugin_*.zig`, `src/ui/plugins_page.zig`, `third_party/lua/` | the plugin runtime |
 | `src/ui/fonts.zig`, `font_blocks.zig`, `font_names.zig`, `font_metrics.cpp`, `src/platform/fc_warm.zig`, `src/core/plain_letters.zig` | the fonts module |
 | `src/ui/ime.zig` | the text field |
-| `src/ui/widgets.zig`, `src/ui/dropdown.zig`, `src/ui/fuzzy.zig`, `src/ui/syntax.zig` | components |
-| `src/ui/wallpaper.zig`, `third_party/stb/` | an image loader without larperCord's media cache |
+| `src/ui/widgets.zig`, `src/ui/dropdown.zig` | components (`fuzzy.zig` and `syntax.zig` moved to `src/core/`) |
+| `src/ui/wallpaper.zig` | decouple from larperCord's settings (`third_party/stb/` and `src/ui/images.zig` are now in the kit) |
 | `src/woofer/` | reference only (WooferSoundPad's raylib toolkit, MIT): its API shaped the components |

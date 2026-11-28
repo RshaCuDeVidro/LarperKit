@@ -430,3 +430,121 @@ test "o laço da janela dorme parado e acorda com wake de outra thread" {
         return error.DesenhouParado;
     }
 }
+
+test "novos componentes: parados não pedem quadro e respondem a interação" {
+    var h = try Harness.init(tema);
+    defer h.deinit();
+    h.mouse(-1000, -1000, false);
+
+    const S = struct {
+        var toasts: lk.toast.State = .{};
+        var pal: lk.palette.State = .{};
+        var dlg: lk.dialog.State = .{};
+        var tab_st: lk.tabs.State = .{};
+        var res_st: lk.resize.State = .{};
+        var cp_st: lk.color_picker.State = .{};
+        var col: lk.color.Rgba = lk.color.Rgba.hex(0x9d7bff);
+        var split_w: i16 = 0;
+        var active_tab: usize = 0;
+        var chosen_pal: ?usize = null;
+        var dlg_res: lk.dialog.Result = .pending;
+        var tab_res: lk.tabs.Result = .{};
+        var now: i64 = 0;
+
+        const pal_items = [_]lk.palette.Item{
+            .{ .label = "Abrir configurações", .detail = "Ctrl+,", .is_shortcut = true },
+            .{ .label = "Trocar tema", .detail = "Tema" },
+        };
+        const tab_items = [_]lk.tabs.Tab{
+            .{ .uid = 1, .label = "Principal" },
+            .{ .uid = 2, .label = "Notas", .dirty = true },
+        };
+
+        fn f(ctx: *d.Ctx) void {
+            ctx.now_ms = now;
+            tab_res = lk.tabs.draw(&tab_st, ctx, ctx.dl, .{ .x = 20, .y = 10, .w = 400, .h = 34 }, &tab_items, active_tab, .{});
+            if (tab_res.selected) |i| active_tab = i;
+            _ = lk.color_picker.draw(&cp_st, ctx, ctx.dl, lk.id("cp", 0), .{ .x = 20, .y = 60, .w = 220, .h = lk.color_picker.preferredHeight(220, .{}) }, &col, .{});
+            res_st.add(.{ .name = "##resize:side", .x = 280, .y = 60, .h = 200, .value = &split_w, .shown = split_w });
+            _ = res_st.submit(ctx, pal.open or dlg.isOpen());
+            if (lk.palette.draw(&pal, testing.allocator, ctx, &pal_items, .{})) |idx| chosen_pal = idx;
+            dlg_res = lk.dialog.draw(&dlg, testing.allocator, ctx);
+            lk.toast.draw(&toasts, ctx);
+        }
+    };
+    defer S.pal.deinit(testing.allocator);
+    defer S.dlg.deinit(testing.allocator);
+
+    // Assenta e fica parado sem pedir quadros.
+    for (0..3) |_| _ = h.frame(S);
+    for (0..5) |_| try testing.expect(!h.frame(S));
+
+    // Marcas de QA presentes para abas, color picker e resize.
+    try testing.expect(lk.qa.find("tab:Principal") != null);
+    try testing.expect(lk.qa.find("tab:Notas") != null);
+    try testing.expect(lk.qa.find("color-picker:sv") != null);
+    try testing.expect(lk.qa.find("resize:side") != null);
+
+    // Clicar na segunda aba troca `active_tab`.
+    const t2 = lk.qa.find("tab:Notas").?;
+    h.mouse(t2.x + 10, t2.y + t2.h / 2, false);
+    _ = h.frame(S);
+    h.mouse(t2.x + 10, t2.y + t2.h / 2, true);
+    _ = h.frame(S);
+    h.mouse(t2.x + 10, t2.y + t2.h / 2, false);
+    _ = h.frame(S);
+    try testing.expectEqual(@as(usize, 1), S.active_tab);
+
+    // Toast pede quadro enquanto vivo e para de pedir depois de vencer.
+    S.toasts.push(0, .success, "Salvo");
+    try testing.expect(h.frame(S));
+    try testing.expect(h.frame(S));
+    try testing.expect(lk.qa.find("toast:Salvo") != null);
+    S.now = 5000;
+    for (0..3) |_| _ = h.frame(S);
+    h.mouse(-1000, -1000, false);
+    for (0..30) |_| _ = h.frame(S);
+    try testing.expect(!h.frame(S));
+
+    // Paleta abre, mostra itens e escolhe o primeiro com clique.
+    S.pal.openWith(S.now, "");
+    for (0..2) |_| _ = h.frame(S);
+    const pi = lk.qa.find("palette-item:Abrir configurações").?;
+    h.mouse(pi.x + 20, pi.y + pi.h / 2, false);
+    _ = h.frame(S);
+    h.mouse(pi.x + 20, pi.y + pi.h / 2, true);
+    _ = h.frame(S);
+    h.mouse(pi.x + 20, pi.y + pi.h / 2, false);
+    _ = h.frame(S);
+    try testing.expectEqual(@as(?usize, 0), S.chosen_pal);
+    try testing.expect(!S.pal.open);
+
+    // Diálogo de confirmação responde ao clique em Confirmar.
+    S.dlg.openConfirm(S.now, .{ .title = "Apagar?", .message = "Essa ação não tem volta.", .ok_label = "Sim" });
+    for (0..2) |_| _ = h.frame(S);
+    const okb = lk.qa.find("button:Sim").?;
+    h.mouse(okb.x + okb.w / 2, okb.y + okb.h / 2, false);
+    _ = h.frame(S);
+    h.mouse(okb.x + okb.w / 2, okb.y + okb.h / 2, true);
+    _ = h.frame(S);
+    h.mouse(okb.x + okb.w / 2, okb.y + okb.h / 2, false);
+    _ = h.frame(S);
+    try testing.expectEqual(lk.dialog.Result.confirmed, S.dlg_res);
+    try testing.expect(!S.dlg.isOpen());
+}
+
+test "images.fromMemory decodifica PNG gerado por lk.png.encode" {
+    const surf = c.SDL_CreateSurface(16, 16, c.SDL_PIXELFORMAT_RGBA32) orelse return error.SemSuperficie;
+    defer c.SDL_DestroySurface(surf);
+    const ren = c.SDL_CreateSoftwareRenderer(surf) orelse return error.SemRenderer;
+    defer c.SDL_DestroyRenderer(ren);
+
+    var px: [8 * 6 * 4]u8 = undefined;
+    for (0..8 * 6) |i| px[i * 4 ..][0..4].* = .{ 0x20, 0x80, 0xf0, 0xff };
+    const encoded = try lk.png.encode(testing.allocator, &px, 8, 6, 8 * 4);
+    defer testing.allocator.free(encoded);
+    const img = lk.images.Cache.fromMemory(ren, encoded) orelse return error.SemImagem;
+    defer c.SDL_DestroyTexture(img.tex.?);
+    try testing.expectEqual(@as(f32, 8), img.w);
+    try testing.expectEqual(@as(f32, 6), img.h);
+}

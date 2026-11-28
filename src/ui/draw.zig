@@ -72,6 +72,12 @@ pub const Ctx = struct {
     pub fn hovering(ctx: *const Ctx, r: Rect) bool {
         return r.contains(ctx.mouse.x, ctx.mouse.y);
     }
+
+    /// Véu atrás de modais e paletas: cor de sombra do tema com opacidade proporcional a `k`.
+    pub fn veil(ctx: *const Ctx, k: f32) Rgba {
+        const sh = ctx.th.c(.shadow);
+        return .{ .r = sh.r * 0.6, .g = sh.g * 0.6, .b = sh.b * 0.6, .a = 0.5 * std.math.clamp(k, 0, 1) };
+    }
 };
 
 // --- Propriedades dos nós -------------------------------------------------
@@ -134,7 +140,25 @@ pub fn line(dl: *c.ImDrawList, x1: f32, y1: f32, x2: f32, y2: f32, color: Rgba, 
 }
 
 pub fn circle(dl: *c.ImDrawList, cx: f32, cy: f32, r: f32, color: Rgba) void {
+    if (color.a <= 0.001) return;
     c.ImDrawList_AddCircleFilled(dl, v(cx, cy), r, color.u(), 0);
+}
+
+pub fn ring(dl: *c.ImDrawList, cx: f32, cy: f32, r: f32, color: Rgba, thickness: f32) void {
+    if (color.a <= 0.001) return;
+    c.ImDrawList_AddCircleEx(dl, v(cx, cy), r, color.u(), 0, thickness, 0);
+}
+
+/// Rampa horizontal de cor (`left` → `right`), usada em seletores de cor e faixas.
+pub fn hramp(dl: *c.ImDrawList, r: Rect, left: Rgba, right: Rgba) void {
+    if (r.w <= 0 or r.h <= 0) return;
+    c.ImDrawList_AddRectFilledMultiColor(dl, v(r.x, r.y), v(r.right(), r.bottom()), left.u(), right.u(), right.u(), left.u());
+}
+
+/// Rampa vertical de cor (`top` → `bottom`).
+pub fn vramp(dl: *c.ImDrawList, r: Rect, top: Rgba, bottom: Rgba) void {
+    if (r.w <= 0 or r.h <= 0) return;
+    c.ImDrawList_AddRectFilledMultiColor(dl, v(r.x, r.y), v(r.right(), r.bottom()), top.u(), top.u(), bottom.u(), bottom.u());
 }
 
 /// Sombra suave aproximada por camadas de retângulos arredondados.
@@ -490,8 +514,55 @@ pub fn transformVerts(dl: *c.ImDrawList, start: c_int, origin: c.ImVec2, scale: 
     }
 }
 
+/// Anima o que já foi desenhado em `dl` desde o vértice `start`: escala a
+/// partir de `origin`, desloca `(dx, dy)` e multiplica a opacidade.
+pub fn transformVertsXY(dl: *c.ImDrawList, start: c_int, origin: c.ImVec2, scale: f32, dx: f32, dy: f32, alpha: f32) void {
+    const vb = &dl.*.VtxBuffer;
+    if (start >= vb.Size) return;
+    const a_mul = std.math.clamp(alpha, 0, 1);
+    for (vb.Data[@intCast(start)..@intCast(vb.Size)]) |*p| {
+        p.pos.x = origin.x + (p.pos.x - origin.x) * scale + dx;
+        p.pos.y = origin.y + (p.pos.y - origin.y) * scale + dy;
+        const a: f32 = @floatFromInt((p.col >> 24) & 0xff);
+        p.col = (p.col & 0x00ff_ffff) | (@as(u32, @intFromFloat(a * a_mul)) << 24);
+    }
+}
+
 /// Curva de saída suave (rápido no começo, assenta no fim).
 pub fn easeOut(t: f32) f32 {
     const u = 1 - std.math.clamp(t, 0, 1);
     return 1 - u * u * u;
 }
+
+/// Curva de entrada com leve mola além do alvo.
+pub fn easeOutBack(t: f32) f32 {
+    const k = std.math.clamp(t, 0, 1);
+    const c1: f32 = 1.4;
+    const c3 = c1 + 1;
+    return 1 + c3 * std.math.pow(f32, k - 1, 3) + c1 * std.math.pow(f32, k - 1, 2);
+}
+
+pub fn lerp(a: f32, b: f32, t: f32) f32 {
+    return a + (b - a) * t;
+}
+
+/// Rolagem suave: a roda mexe no alvo e a posição chega nele com easing.
+pub const Scroll = struct {
+    y: f32 = 0,
+    target: f32 = 0,
+
+    /// Atualiza o deslocamento com a roda do mouse. `max` = conteúdo - altura.
+    pub fn update(s: *Scroll, ctx: *const Ctx, hovered: bool, max: f32, step: f32) void {
+        if (hovered) {
+            const wheel = ctx.io.*.MouseWheel;
+            if (wheel != 0) s.target -= wheel * step;
+        }
+        s.target = std.math.clamp(s.target, 0, @max(max, 0));
+        s.y = anim.step(s.y, s.target, 16);
+        if (s.y > @max(max, 0)) s.y = @max(max, 0);
+    }
+
+    pub fn jump(s: *Scroll, y: f32) void {
+        s.target = @max(0, y);
+    }
+};

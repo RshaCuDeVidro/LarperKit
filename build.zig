@@ -95,6 +95,16 @@ fn addFribidi(b: *std.Build, m: *std.Build.Module) void {
     });
 }
 
+/// stb_image (third_party/stb): decodifica PNG, JPEG, GIF e BMP para `ui/images.zig`
+/// e para os testes de ida e volta de `core/png_escrita.zig`.
+fn addStb(b: *std.Build, m: *std.Build.Module) void {
+    m.addIncludePath(b.path("third_party/stb"));
+    m.addCSourceFile(.{
+        .file = b.path("third_party/stb/stb_image.c"),
+        .flags = &.{ "-O2", "-fno-sanitize=undefined" },
+    });
+}
+
 /// O Dear ImGui do kit (third_party/imgui, com as mudanças do larperCord) e as bindings em
 /// C, sem FreeType (as letras do stb_truetype do ImGui). `sdl`: também os backends da SDL3.
 fn addImgui(b: *std.Build, m: *std.Build.Module, sdl: bool) void {
@@ -189,6 +199,7 @@ pub fn build(b: *std.Build) void {
     mod.addImport("c", c);
     mod.addOptions("build_options", opts);
     addFribidi(b, mod);
+    addStb(b, mod);
     if (sdl_include) |dir| mod.addIncludePath(.{ .cwd_relative = dir });
     if (win_sdl) |w| {
         mod.addIncludePath(w.path(b, "include"));
@@ -219,6 +230,7 @@ pub fn build(b: *std.Build) void {
     });
     test_mod.addOptions("build_options", opts);
     addFribidi(b, test_mod);
+    addStb(b, test_mod);
     // Os testes das traduções embutem o japonês e o russo de exemplo como um app embutiria.
     test_mod.addImport("i18n_example", translations(b, b, "src/ui/example_i18n"));
     const tests = b.addTest(.{ .name = "larperkit-test", .root_module = test_mod });
