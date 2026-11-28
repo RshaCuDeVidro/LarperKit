@@ -76,13 +76,14 @@ Drawn by the gallery ([`examples/vitrine`](examples/vitrine/main.zig)) without o
 
 | | |
 | --- | --- |
-| ![A dashboard](docs/images/dashboard-en.png) | ![A settings page](docs/images/settings-en.png) |
-| ![Four themes](docs/images/themes-en.png) | ![Parts with states](docs/images/parts-en.png) |
+| ![A workspace with tabs, syntax highlighting, command palette and toast](docs/images/workspace-en.png) | ![A theme studio with HSV color picker and harmonious palette generator](docs/images/studio-en.png) |
+| ![A real-time dashboard](docs/images/dashboard-en.png) | ![A settings page](docs/images/settings-en.png) |
+| ![Four themes, one code](docs/images/themes-en.png) | ![Parts with states](docs/images/parts-en.png) |
 
 ## What goes in
 
-- **Themes.** KDL theme files described by one schema. That schema checks a theme on load (warnings with line and column, and suggestions for typos) and powers `--theme-check` and a language server for editors. Themes get `extends` and `vars`, parts with states (`part "button:hover"`), vector shapes, procedural backgrounds and a local wallpaper. Each app registers its own components in the schema.
-- **Components.** Button, icon button, toggle, slider, segmented control, dropdown, tooltip, toast, modal, menu, scroll area and text field.
+- **Themes.** KDL theme files described by one schema. That schema checks a theme on load (warnings with line and column, and suggestions for typos) and powers `--theme-check` (`lk.theme_cli`) and a language server for editors (`lk.theme_lsp`). Themes get `extends` and `vars`, parts with states (`part "button:hover"`), vector shapes, procedural backgrounds, local wallpaper (`lk.wallpaper`), and a harmonious palette generator (`lk.theme_editor`). Each app registers its own components in the schema.
+- **Components.** Button, toggle, slider, segmented control, form page (`Page`), animated tab bar (`lk.tabs`), command palette (`lk.palette`) with fuzzy matching (`lk.fuzzy`), hand-drawn HSV color picker (`lk.color_picker`), spring toasts with confetti (`lk.toast`), modal dialogs (`lk.dialog`: confirm/prompt/choose), split-pane resize handles (`lk.resize`), syntax highlighter (`lk.syntax`), smooth scroll, tooltip, async image cache (`lk.images`), and subtle synthesized UI sounds (`lk.sound` / `lk.synth`).
   - Each one takes its look from the theme, follows the single UI scale factor and works right to left.
   - Each one gets its id from a name (`id("save", i)`) instead of a hand-picked number, in the style of [WooferSoundPad](https://github.com/RshaCuDeVidro/WooferSoundPad).
   - Each one reports itself to the Inspector and leaves a mark for the visual tests, so a new screen is testable from day one.

@@ -13,10 +13,21 @@ are plain KDL files in [`examples/vitrine/temas`](examples/vitrine/temas).
 
 ## In motion
 
-The mouse goes over a button, turns on a switch, drags a slider and switches the theme twice. Each
-change animates and then stops: when nothing moves, nothing asks for a frame.
+The mouse goes over a button, turns on a switch, drags a slider and switches across all four themes live, triggering a spring toast on each change. Each change animates and then stops: when nothing moves, nothing asks for a frame.
 
-![The settings page in motion: a switch, a slider and three themes](docs/images/demo-en.gif)
+![The settings page in motion: a switch, a slider, four themes and toasts](docs/images/demo-en.gif)
+
+## A native workspace
+
+Animated tab bar (`lk.tabs`), file explorer, multi-language syntax highlighter (`lk.syntax`), `Ctrl+K` command palette (`lk.palette`) with fuzzy-matched character highlights (`lk.fuzzy`), shortcut keycaps, status bar, and a spring toast (`lk.toast`) — all in one screen:
+
+![A workspace with tabs, syntax highlighting, command palette and toast](docs/images/workspace-en.png)
+
+## Theme Studio & HSV color picker
+
+A hand-drawn HSV color picker (`lk.color_picker`: SV square, hue bar, checkerboard alpha bar, hex input, recent swatches) paired with live harmonious palette generation (`lk.theme_editor.generate`) that enforces WCAG contrast automatically:
+
+![A theme studio with HSV color picker and harmonious palette generator](docs/images/studio-en.png)
 
 ## A settings page
 

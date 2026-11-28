@@ -13,10 +13,21 @@ temas são arquivos KDL comuns, em [`examples/vitrine/temas`](examples/vitrine/t
 
 ## Em movimento
 
-O mouse passa por um botão, liga um interruptor, arrasta um slider e troca o tema duas vezes. Cada
-mudança anima e para: quando nada se mexe, nada pede quadro.
+O mouse passa por um botão, liga um interruptor, arrasta um slider e troca entre os quatro temas ao vivo, disparando um aviso com mola a cada troca. Cada mudança anima e para: quando nada se mexe, nada pede quadro.
 
-![A página de configurações em movimento: um interruptor, um slider e três temas](docs/images/demo-pt.gif)
+![A página de configurações em movimento: interruptor, slider, quatro temas e avisos](docs/images/demo-pt.gif)
+
+## Um workspace nativo
+
+Faixa de abas animada (`lk.tabs`), explorador de arquivos, realce de sintaxe multilíngue (`lk.syntax`), paleta de comandos `Ctrl+K` (`lk.palette`) com busca aproximada destacando as letras casadas (`lk.fuzzy`), atalhos de teclado, barra de status e aviso com mola (`lk.toast`) — tudo na mesma tela:
+
+![Um workspace com abas, realce de sintaxe, paleta Ctrl+K e aviso](docs/images/workspace-pt.png)
+
+## Estúdio de temas e seletor HSV
+
+Seletor de cor HSV desenhado à mão (`lk.color_picker`: quadrado SV, barra de matiz, barra de transparência com xadrez, campo hex e cores recentes) junto com o gerador automático de paleta acessível (`lk.theme_editor.generate`) com contraste WCAG garantido:
+
+![Um estúdio de temas com seletor HSV e gerador de paleta](docs/images/studio-pt.png)
 
 ## Uma página de configurações
 

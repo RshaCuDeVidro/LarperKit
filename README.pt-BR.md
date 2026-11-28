@@ -76,13 +76,14 @@ Desenhados pela vitrine ([`examples/vitrine`](examples/vitrine/main.zig)) sem ab
 
 | | |
 | --- | --- |
-| ![Um dashboard](docs/images/dashboard-pt.png) | ![Uma página de configurações](docs/images/settings-pt.png) |
-| ![Quatro temas](docs/images/themes-pt.png) | ![Partes com estados](docs/images/parts-pt.png) |
+| ![Um workspace com abas, realce de sintaxe, paleta Ctrl+K e aviso](docs/images/workspace-pt.png) | ![Um estúdio de temas com seletor HSV e gerador de paleta](docs/images/studio-pt.png) |
+| ![Um dashboard em tempo real](docs/images/dashboard-pt.png) | ![Uma página de configurações](docs/images/settings-pt.png) |
+| ![Quatro temas, um código](docs/images/themes-pt.png) | ![Partes com estados](docs/images/parts-pt.png) |
 
 ## O que entra
 
-- **Temas.** Arquivos de tema KDL descritos por um esquema só. Esse esquema confere o tema ao carregar (avisos com linha e coluna, e sugestão para erro de digitação) e alimenta o `--theme-check` e um servidor de linguagem para editores. Os temas ganham `extends` e `vars`, partes com estados (`part "button:hover"`), formas vetoriais, fundos procedurais e papel de parede local. Cada app registra os próprios componentes no esquema.
-- **Componentes.** Botão, botão de ícone, interruptor, slider, seletor segmentado, menu suspenso, dica, aviso, janela de diálogo, menu, área de rolagem e caixa de texto.
+- **Temas.** Arquivos de tema KDL descritos por um esquema só. Esse esquema confere o tema ao carregar (avisos com linha e coluna, e sugestão para erro de digitação) e alimenta o `--theme-check` (`lk.theme_cli`) e um servidor de linguagem para editores (`lk.theme_lsp`). Os temas ganham `extends` e `vars`, partes com estados (`part "button:hover"`), formas vetoriais, fundos procedurais, papel de parede local (`lk.wallpaper`) e gerador de paleta acessível (`lk.theme_editor`). Cada app registra os próprios componentes no esquema.
+- **Componentes.** Botão, interruptor, slider, seletor segmentado, página de formulário (`Page`), faixa de abas animada (`lk.tabs`), paleta de comandos (`lk.palette`) com busca aproximada (`lk.fuzzy`), seletor de cor HSV desenhado à mão (`lk.color_picker`), avisos com mola e confete (`lk.toast`), diálogos modais (`lk.dialog`: confirmar/digitar/escolher), alças de redimensionamento (`lk.resize`), realce de sintaxe (`lk.syntax`), rolagem suave, dica, cache assíncrono de imagens (`lk.images`) e sons sutis sintetizados (`lk.sound` / `lk.synth`).
   - Cada um pega o visual do tema, segue o fator de escala único da interface e funciona da direita para a esquerda.
   - Cada um ganha o identificador a partir de um nome (`id("save", i)`), e não de um número escolhido na mão, no estilo do [WooferSoundPad](https://github.com/RshaCuDeVidro/WooferSoundPad).
   - Cada um se registra no Inspetor e deixa uma marca para os testes visuais, então uma tela nova já nasce testável.
