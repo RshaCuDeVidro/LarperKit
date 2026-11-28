@@ -3,6 +3,27 @@
 Every version of LarperKit, newest first. The API still changes whenever an app needs it to:
 pin a version in your `build.zig.zon` and read the **Breaking** list before moving to the next.
 
+## 0.2.0 (2026-11-28)
+
+- **New components:**
+  - Animated tab bar (`lk.tabs`, backed by pure `lk.tabstrip`) with sliding indicator, dirty dot, hover close button, ghost shrink-out on close, and edge fade on scroll.
+  - Command palette (`lk.palette`) with fuzzy matching (`lk.fuzzy`), matched-character highlights, shortcut keycaps and keyboard navigation.
+  - Hand-drawn HSV color picker (`lk.color_picker`, backed by pure `lk.hsv`): SV square, hue bar, checkerboard alpha bar, hex input and recent swatches.
+  - Spring toasts with deduplication and optional confetti (`lk.toast`).
+  - Generic modal dialogs (`lk.dialog`: confirm, prompt, choose).
+  - Resizable split-pane handles (`lk.resize`) with hover highlight and double-click reset.
+- **New theme & tooling modules:**
+  - Theme CLI runner (`lk.theme_cli`: `--theme-schema`, `--theme-check`, `--theme-lsp`).
+  - Theme editor core (`lk.theme_editor`): KDL override source builder (`buildSource`), `slugify`, and accessible dark/light harmonious palette generator (`generate`).
+  - Local wallpaper renderer (`lk.wallpaper`) decoupled from larperCord, using `third_party/stb/` and `lk.window.wake`.
+  - Inspector dock layout (`lk.inspector_dock`).
+- **New utilities & media:**
+  - Async SDL3 + `stb_image` GPU texture cache (`lk.images`).
+  - Multi-language line-by-line syntax highlighter (`lk.syntax`: 16 languages + `diff`, UTF-8 safe).
+  - Pure Zig PNG encoder (`lk.png`), generic `Debounce(T)` (`lk.debounce`), keybinding parser/formatter (`lk.keybind`), WCAG 3:1 highlight calculator (`lk.highlight`), and procedural subtle UI sound synth (`lk.synth` + `lk.sound`).
+  - Extra drawing primitives in `lk.draw`: `veil`, `ring`, `hramp`, `vramp`, `easeOutBack`, `lerp`, `Scroll`, `transformVertsXY`, and `anim.set`.
+- **Gallery:** redesigned `examples/vitrine` with two new scenes (`workspace`, `studio`), syntax-highlighted code, smooth gradient charts, and refreshed PNGs/GIFs in English and Portuguese.
+
 ## 0.1.5 (2026-11-25)
 
 - **Fixed:** a drop shadow under a translucent (glass) card left a lighter square in each

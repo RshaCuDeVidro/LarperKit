@@ -4,6 +4,7 @@
 //!                                  `arquivo:linha:coluna: error|warning: mensagem`
 //!   --theme-lsp                    servidor de linguagem dos .kdl na entrada e saída padrão
 const std = @import("std");
+const builtin = @import("builtin");
 const c = @import("c");
 const app = @import("../core/app.zig");
 const lsp_tema = @import("lsp_tema.zig");
@@ -13,18 +14,48 @@ const bases = @import("bases.zig");
 const manager = @import("manager.zig");
 
 const gpa = std.heap.c_allocator;
+const windows = builtin.os.tag == .windows;
 
 fn writeStdout(data: []const u8) bool {
     if (data.len == 0) return true;
-    const out = c.stdout orelse return false;
-    const written = c.fwrite(data.ptr, 1, data.len, out);
-    _ = c.fflush(out);
-    return written == data.len;
+    if (windows) {
+        const h = c.GetStdHandle(c.STD_OUTPUT_HANDLE);
+        if (h == null or h == c.INVALID_HANDLE_VALUE) return false;
+        var off: usize = 0;
+        while (off < data.len) {
+            var got: c.DWORD = 0;
+            const n: c.DWORD = @intCast(@min(data.len - off, 64 * 1024));
+            if (c.WriteFile(h, data.ptr + off, n, &got, null) == 0 or got == 0) return false;
+            off += got;
+        }
+        return true;
+    }
+    var off: usize = 0;
+    while (off < data.len) {
+        const n = c.write(1, data.ptr + off, data.len - off);
+        if (n < 0) {
+            if (std.c._errno().* == @intFromEnum(std.c.E.INTR)) continue;
+            return false;
+        }
+        if (n == 0) return false;
+        off += @intCast(n);
+    }
+    return true;
 }
 
 fn readIn(_: *anyopaque, buf: []u8) usize {
-    const inp = c.stdin orelse return 0;
-    return c.fread(buf.ptr, 1, buf.len, inp);
+    if (windows) {
+        const h = c.GetStdHandle(c.STD_INPUT_HANDLE);
+        if (h == null or h == c.INVALID_HANDLE_VALUE) return 0;
+        var got: c.DWORD = 0;
+        if (c.ReadFile(h, buf.ptr, @intCast(buf.len), &got, null) == 0) return 0;
+        return got;
+    }
+    while (true) {
+        const n = c.read(0, buf.ptr, buf.len);
+        if (n < 0 and std.c._errno().* == @intFromEnum(std.c.E.INTR)) continue;
+        return if (n <= 0) 0 else @intCast(n);
+    }
 }
 
 fn writeOut(_: *anyopaque, bytes: []const u8) bool {
