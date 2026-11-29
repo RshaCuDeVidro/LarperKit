@@ -1,466 +1,500 @@
 <!doctype html>
-<html lang="en" data-theme="neon">
+<html lang="en" data-theme="blueprint">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LarperKit — Native Zig UI toolkit with KDL themes and 0% idle CPU</title>
-<meta name="description" content="The shared native UI toolkit behind larperCord, larperNotes and larperRadmin. Zig 0.17, SDL3, Dear ImGui, KDL themes, force-directed graphs, 3D flip motion, FFT audio, QR codes and 0% CPU when idle.">
-<meta name="color-scheme" content="dark light">
-<meta property="og:type" content="website">
-<meta property="og:title" content="LarperKit — Native Zig UI toolkit">
-<meta property="og:description" content="Idle-first SDL3 + Dear ImGui toolkit with KDL themes, force-directed graphs, 3D motion, QR codes, audio FFT and system tray.">
-<meta property="og:image" content="https://rshacudevidro.github.io/LarperKit/images/motion-en.png">
+<title>LarperKit — Idle-First Native Desktop UI Kit for Zig</title>
+<meta name="description" content="A pure-Zig native desktop UI toolkit on SDL3 + OpenGL 3 + Dear ImGui: 0% CPU idle sleep, live KDL themes, ForceAtlas2 graphs, 3D motion, QR codes, FFT audio and system tray.">
+<meta property="og:title" content="LarperKit — Idle-First Native Desktop UI Kit for Zig">
+<meta property="og:description" content="0% CPU when idle, live KDL themes, ForceAtlas2 graphs, 3D motion, ISO 18004 QR codes and cross-platform SDL3 tray.">
+<meta property="og:image" content="images/graph-en.png">
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<div class="fx-layer" aria-hidden="true"></div>
 
-<header class="topnav">
-  <a class="brand" href="index.html">
-    <span class="brand-mark">lk</span>
-    <span>LarperKit</span>
-    <small>v0.3.0</small>
-  </a>
-  <nav class="nav" aria-label="Main">
-    <a href="#playground" data-en="Playground" data-pt="Playground">Playground</a>
-    <a href="#tour" data-en="Tour" data-pt="Recursos">Tour</a>
-    <a href="#gallery" data-en="Themes" data-pt="Temas">Themes</a>
-    <a href="#modules" data-en="Modules" data-pt="Módulos">Modules</a>
-    <a href="#quickstart" data-en="Quickstart" data-pt="Começar">Quickstart</a>
-    <a href="guide.html" data-en="Guide" data-pt="Guia">Guide</a>
-    <a href="api.html" data-en="API" data-pt="API">API</a>
-  </nav>
-  <span class="nav-spacer"></span>
-  <div class="nav-actions">
-    <button type="button" class="nav-pill" data-open-palette title="Command palette"><kbd>Ctrl+K</kbd></button>
-    <button type="button" class="nav-pill" data-lang-toggle title="Switch language">PT</button>
-    <a class="nav-pill" href="https://github.com/RshaCuDeVidro/LarperKit" target="_blank" rel="noopener">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 2.2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2.2"/></svg>
-      <span>GitHub</span>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html">
+      <span class="logo-sq" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/></svg>
+      </span>
+      <span>LarperKit</span>
+      <small>v0.3.0</small>
     </a>
-    <button type="button" class="nav-burger" aria-label="Menu">
-      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
-    </button>
+
+    <nav class="nav" aria-label="Main">
+      <a href="#workbench" class="active" data-en="Workbench" data-pt="Bancada">Workbench</a>
+      <a href="#showcase" data-en="Showcase" data-pt="Vitrine">Showcase</a>
+      <a href="#modules" data-en="Modules" data-pt="Módulos">Modules</a>
+      <a href="guide.html" data-en="Guide" data-pt="Guia">Guide</a>
+      <a href="api.html" data-en="API" data-pt="API">API</a>
+    </nav>
+
+    <span class="sp"></span>
+
+    <div class="idle-meter sleep" title="Live frame loop monitor — sleeps at 0% CPU when still">
+      <span class="idle-dot"></span>
+      <canvas id="idle-cv" width="46" height="18" aria-hidden="true"></canvas>
+      <span class="idle-txt">SLEEP · 0% CPU</span>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="pill-btn hide-sm" data-open-palette><kbd>Ctrl+K</kbd></button>
+      <button type="button" class="pill-btn" data-next-theme title="Cycle material (F2)"><span data-theme-name>Blueprint</span></button>
+      <button type="button" class="pill-btn" data-lang-toggle>PT-BR</button>
+      <a class="pill-btn hide-sm" href="https://github.com/RshaCuDeVidro/LarperKit" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .5A11.5 11.5 0 0 0 .5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12 11.5 11.5 0 0 0 12 .5Z"/></svg>
+        <span>GitHub</span>
+      </a>
+      <button type="button" class="burger" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
 <main>
-  <!-- HERO + 3D MORPH + STAGE -->
-  <section class="hero">
-    <canvas class="pixels" aria-hidden="true"></canvas>
-    <div class="hero-first">
-      <div>
-        <span class="tag"><b>layout</b> <i>{ row {</i> &nbsp;// <span data-en="native Zig UI toolkit · v0.3.0" data-pt="toolkit de UI nativa em Zig · v0.3.0">native Zig UI toolkit · v0.3.0</span></span>
-        <h1 data-en="<span data-g='Native UI,'>Native UI,</span><em data-g='without the browser'>without the browser</em><span data-g='inside.'>inside.</span>" data-pt="<span data-g='UI nativa,'>UI nativa,</span><em data-g='sem o navegador'>sem o navegador</em><span data-g='dentro.'>dentro.</span>">
-          <span data-g="Native UI,">Native UI,</span><em data-g="without the browser">without the browser</em><span data-g="inside.">inside.</span>
-        </h1>
-        <p class="typed" aria-hidden="true"><span class="typed-cmd"></span><span class="typed-out"></span><i class="typed-cur"></i></p>
-        <div class="hero-copy">
-          <p data-en="The shared engine behind <strong>larperCord</strong>, <strong>larperNotes</strong> and <strong>larperRadmin</strong>. Sleeps at <strong>0% CPU</strong> when idle, styles every component from hot-reloading <strong>KDL themes</strong>, and ships force-directed graphs, 3D flip motion, FFT audio, ISO 18004 QR codes and system tray." data-pt="A base comum do <strong>larperCord</strong>, <strong>larperNotes</strong> e <strong>larperRadmin</strong>. Dorme em <strong>0% de CPU</strong> parado, estiliza tudo por <strong>temas KDL</strong> com recarga ao vivo e já traz grafo de forças, giro 3D, áudio FFT, QR Code ISO 18004 e bandeja do sistema.">
-            The shared engine behind <strong>larperCord</strong>, <strong>larperNotes</strong> and <strong>larperRadmin</strong>. Sleeps at <strong>0% CPU</strong> when idle, styles every component from hot-reloading <strong>KDL themes</strong>, and ships force-directed graphs, 3D flip motion, FFT audio, ISO 18004 QR codes and system tray.
+  <!-- HERO + THE LIVING WORKBENCH -->
+  <section class="hero" id="workbench">
+    <div class="wrap">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow"><i></i><span data-en="Zig 0.16 · SDL3 · OpenGL 3 · Dear ImGui · MIT" data-pt="Zig 0.16 · SDL3 · OpenGL 3 · Dear ImGui · MIT">Zig 0.16 · SDL3 · OpenGL 3 · Dear ImGui · MIT</span></span>
+          <h1 data-en="Native desktop UI<br>that <em>sleeps</em> at zero." data-pt="UI nativa de desktop<br>que <em>dorme</em> em zero.">Native desktop UI<br>that <em>sleeps</em> at zero.</h1>
+        </div>
+        <div class="hero-right">
+          <p class="hero-desc" data-en="<strong>LarperKit</strong> is a modular native toolkit for Zig. Block on <code>SDL_WaitEvent</code> at <strong>0% CPU</strong> when idle, style everything with hot-reloaded <strong>KDL themes</strong>, and ship graphs, 3D motion, QR codes, FFT audio and system tray out of the box." data-pt="<strong>LarperKit</strong> é um kit nativo modular para Zig. Espere em <code>SDL_WaitEvent</code> a <strong>0% de CPU</strong> parado, estilize tudo com <strong>temas KDL</strong> ao vivo e leve grafos, giro 3D, QR code, FFT e bandeja do sistema prontos.">
+            <strong>LarperKit</strong> is a modular native toolkit for Zig. Block on <code>SDL_WaitEvent</code> at <strong>0% CPU</strong> when idle, style everything with hot-reloaded <strong>KDL themes</strong>, and ship graphs, 3D motion, QR codes, FFT audio and system tray out of the box.
           </p>
-          <div class="cta">
-            <a class="btn primary" href="#quickstart" data-en="Get started →" data-pt="Começar →">Get started →</a>
-            <a class="btn" href="#playground" data-en="Live playground" data-pt="Testar ao vivo">Live playground</a>
-            <a class="btn" href="guide.html" data-en="Read the guide" data-pt="Ler o guia">Read the guide</a>
+          <div class="hero-cta">
+            <a class="btn primary" href="guide.html" data-en="Read the Guide →" data-pt="Ler o Guia →">Read the Guide →</a>
+            <a class="btn" href="api.html" data-en="API Reference" data-pt="Referência API">API Reference</a>
           </div>
-          <div class="install-pill">
-            <span>$ <b>zig fetch --save</b> git+https://github.com/RshaCuDeVidro/LarperKit#v0.3.0</span>
-            <button type="button" data-copy="zig fetch --save git+https://github.com/RshaCuDeVidro/LarperKit#v0.3.0" data-en="copy" data-pt="copiar">copy</button>
+          <div class="fetch-bar">
+            <span><b>$</b> zig fetch --save git+https://github.com/RshaCuDeVidro/LarperKit#v0.3.0</span>
+            <button type="button" class="copy-sm" data-copy="zig fetch --save git+https://github.com/RshaCuDeVidro/LarperKit#v0.3.0" data-en="Copy" data-pt="Copiar">Copy</button>
           </div>
         </div>
       </div>
 
-      <!-- Interface 3D que desmonta no ar e troca de layout/tema -->
-      <div class="morph">
-        <div class="aurora" aria-hidden="true"></div>
-        <div class="morph-scene" aria-hidden="true">
-          <div class="morph-sway"><div class="morph-tilt"><div class="morph-app"></div></div></div>
-        </div>
-        <p class="morph-hud"><b data-morph-file>examples/vitrine/temas/neon.kdl</b><span data-morph-desc></span></p>
-        <div class="tabs" role="tablist" aria-label="Theme switcher">
-          <button type="button" class="tab" role="tab" data-apply-theme="neon" aria-selected="true"><i>0</i>neon</button>
-          <button type="button" class="tab" role="tab" data-apply-theme="noite" aria-selected="false"><i>1</i>noite</button>
-          <button type="button" class="tab" role="tab" data-apply-theme="papel" aria-selected="false"><i>2</i>papel</button>
-          <button type="button" class="tab" role="tab" data-apply-theme="terminal" aria-selected="false"><i>3</i>terminal</button>
-        </div>
-      </div>
-    </div>
+      <!-- INTERACTIVE MULTI-WINDOW NATIVE DESKTOP WORKBENCH -->
+      <div class="workbench-wrap">
+        <div class="wb-shell">
+          <div class="wb-topbar">
+            <div class="wb-lights" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span data-en="larperkit.workbench — drag windows · edit tokens · watch the idle oscilloscope sleep" data-pt="larperkit.workbench — arraste janelas · edite tokens · veja o osciloscópio dormir">larperkit.workbench — drag windows · edit tokens · watch the idle oscilloscope sleep</span>
 
-    <!-- Stage real logo abaixo do hero -->
-    <div class="stage">
-      <p class="stage-head" data-en="And this is the real renderer. Same Zig binary, offscreen SDL3 + Dear ImGui:" data-pt="E esse é o renderizador de verdade. Mesmo binário Zig, SDL3 + Dear ImGui offscreen:">And this is the real renderer. Same Zig binary, offscreen SDL3 + Dear ImGui:</p>
-      <div class="stage-float"><div class="stage-tilt">
-        <span class="sticker">ZERO ELECTRON · 0% IDLE CPU</span>
-        <div class="window">
-          <div class="winbar" aria-hidden="true"><i></i><i></i><i></i><span data-win-title>vitrine --scene demo --lang en</span></div>
-          <div class="shots">
-            <img data-stage-shot src="images/demo-en.gif" alt="LarperKit live showcase" width="1280" height="800">
-            <i class="shot-laser"></i>
+            <div class="wb-materials" role="group" aria-label="Theme Material">
+              <button type="button" class="wb-mat on" data-theme-pick="blueprint" data-en="Blueprint" data-pt="Blueprint">Blueprint</button>
+              <button type="button" class="wb-mat" data-theme-pick="papel" data-en="Paper" data-pt="Papel">Paper</button>
+              <button type="button" class="wb-mat" data-theme-pick="terminal" data-en="Terminal" data-pt="Terminal">Terminal</button>
+              <button type="button" class="wb-mat" data-theme-pick="neon" data-en="Neon" data-pt="Neon">Neon</button>
+            </div>
+
+            <div class="wb-tools">
+              <button type="button" class="wb-tbtn" data-wb-reset data-en="Tile" data-pt="Alinhar">Tile</button>
+              <button type="button" class="wb-tbtn" data-wb-confetti data-en="Confetti" data-pt="Confete">Confetti</button>
+              <button type="button" class="wb-tbtn" data-wb-instant title="Toggle lk.anim.instant">instant</button>
+            </div>
           </div>
-          <div class="stage-tabs">
-            <button type="button" class="on" data-stage-btn="demo" data-en="0 · Live 3-Act Reel" data-pt="0 · Demo 3 Atos">0 · Live 3-Act Reel</button>
-            <button type="button" data-stage-btn="graph" data-en="1 · Force Graph" data-pt="1 · Grafo">1 · Force Graph</button>
-            <button type="button" data-stage-btn="motion" data-en="2 · 3D Flip & FFT" data-pt="2 · Giro 3D & FFT">2 · 3D Flip & FFT</button>
-            <button type="button" data-stage-btn="workspace" data-en="3 · Workspace" data-pt="3 · Workspace">3 · Workspace</button>
-            <button type="button" data-stage-btn="studio" data-en="4 · Theme Studio" data-pt="4 · Estúdio HSV">4 · Theme Studio</button>
-            <button type="button" data-stage-btn="parts" data-en="5 · KDL Parts" data-pt="5 · Partes KDL">5 · KDL Parts</button>
-          </div>
-        </div>
-      </div></div>
-      <dl class="stats">
-        <div><dt data-en="idle CPU" data-pt="CPU parado">idle CPU</dt><dd>0%</dd></div>
-        <div><dt data-en="public modules" data-pt="módulos públicos">public modules</dt><dd>40+</dd></div>
-        <div><dt data-en="procedural backdrops" data-pt="fundos procedurais">procedural backdrops</dt><dd>10</dd></div>
-        <div><dt>electron</dt><dd>0</dd></div>
-      </dl>
-    </div>
-  </section>
 
-  <!-- TICKER 1 -->
-  <div class="ticker" aria-hidden="true"><div>
-    <span>ZERO ELECTRON</span><span>0% CPU AT IDLE</span><span>KDL THEMES + LSP</span><span>FORCE-DIRECTED GRAPH</span><span>3D PERSPECTIVE FLIP</span><span>1024-PT AUDIO FFT</span><span>ISO 18004 QR CODE</span><span>SDL3 SYSTEM TRAY</span><span>LINUX + WINDOWS</span>
-    <span>ZERO ELECTRON</span><span>0% CPU AT IDLE</span><span>KDL THEMES + LSP</span><span>FORCE-DIRECTED GRAPH</span><span>3D PERSPECTIVE FLIP</span><span>1024-PT AUDIO FFT</span><span>ISO 18004 QR CODE</span><span>SDL3 SYSTEM TRAY</span><span>LINUX + WINDOWS</span>
-  </div></div>
+          <div class="wb-desk">
+            <canvas class="wb-confetti" aria-hidden="true"></canvas>
 
-  <!-- PIPELINE DE RENDERIZAÇÃO -->
-  <section class="node" id="pipeline">
-    <span class="tag reveal"><b>window</b> <i>idle_sleep=#true {</i></span>
-    <h2 class="h reveal" data-en="One frame when needed. <em>Zero when still.</em>" data-pt="Um quadro quando precisa. <em>Zero quando para.</em>">One frame when needed. <em>Zero when still.</em></h2>
-    <p class="lede reveal" data-en="No constant 60 fps spin loop. Input, <code>lk.window.wake(code)</code>, file watchers or an active easing wake the loop; once animations settle, it sleeps in <code>SDL_WaitEvent</code>." data-pt="Sem loop infinito a 60 fps. Entrada, <code>lk.window.wake(code)</code>, vigia de arquivos ou uma animação ativa acordam o laço; quando tudo assenta, ele dorme em <code>SDL_WaitEvent</code>.">
-      No constant 60 fps spin loop. Input, <code>lk.window.wake(code)</code>, file watchers or an active easing wake the loop; once animations settle, it sleeps in <code>SDL_WaitEvent</code>.
-    </p>
-    <div class="chain reveal">
-      <div><b>01</b><strong data-en="KDL Theme" data-pt="Tema KDL">KDL Theme</strong><span data-en="Colors, metrics, parts & backdrops checked against schema" data-pt="Cores, métricas, partes e fundos validados por esquema">Colors, metrics, parts &amp; backdrops checked against schema</span></div>
-      <div><b>02</b><strong data-en="Pure Core" data-pt="Núcleo Puro">Pure Core</strong><span data-en="ForceAtlas2 sim, camera, QR, FFT & fuzzy — tested without SDL" data-pt="ForceAtlas2, câmera, QR, FFT e fuzzy — testados sem SDL">ForceAtlas2 sim, camera, QR, FFT &amp; fuzzy — tested without SDL</span></div>
-      <div><b>03</b><strong>ImDrawList</strong><span data-en="Custom vector UI, vertex flip3d, shade, glow & QA hitboxes" data-pt="UI vetorial, vértices flip3d, shade, glow e marcas QA">Custom vector UI, vertex flip3d, shade, glow &amp; QA hitboxes</span></div>
-      <div><b>04</b><strong>SDL3 GPU</strong><span data-en="Transparent glass windows, HiDPI scaling & offscreen screenshots" data-pt="Janelas transparentes, escala HiDPI e prints offscreen">Transparent glass windows, HiDPI scaling &amp; offscreen screenshots</span></div>
-      <div><b>05</b><strong data-en="Sleep 0%" data-pt="Dorme 0%">Sleep 0%</strong><span data-en="Every widget & graph cools down and stops asking for frames" data-pt="Todo widget e grafo esfria e para de pedir quadros">Every widget &amp; graph cools down and stops asking for frames</span></div>
-    </div>
-    <span class="close">}</span>
-  </section>
-
-  <!-- PLAYGROUND INTERATIVO -->
-  <section class="node" id="playground">
-    <span class="tag reveal"><b>playground</b> <i>interactive=#true {</i></span>
-    <h2 class="h reveal" data-en="Drag a node. Flip in 3D. <em>Break a theme.</em>" data-pt="Arraste um nó. Vire em 3D. <em>Quebre um tema.</em>">Drag a node. Flip in 3D. <em>Break a theme.</em></h2>
-    <p class="lede reveal" data-en="Test the physics, motion and KDL theme engine live. Click the card to fire a <strong>3D flip + confetti burst</strong>, drag graph nodes to watch neighbors light up, or press <kbd>F2</kbd> to wipe the whole site to the next theme." data-pt="Teste a física, as animações e o motor de temas KDL ao vivo. Clique no cartão para disparar o <strong>giro 3D + confete</strong>, arraste nós do grafo para acender vizinhos ou aperte <kbd>F2</kbd> para varrer o site inteiro para o próximo tema.">
-      Test the physics, motion and KDL theme engine live. Click the card to fire a <strong>3D flip + confetti burst</strong>, drag graph nodes to watch neighbors light up, or press <kbd>F2</kbd> to wipe the whole site to the next theme.
-    </p>
-
-    <div class="pg-tabs reveal">
-      <button type="button" class="pg-tab active" data-target="lab" data-en="Force Graph + 3D Motion" data-pt="Grafo de Forças + Giro 3D">Force Graph + 3D Motion</button>
-      <button type="button" class="pg-tab" data-target="kdl" data-en="Live KDL Theme Editor" data-pt="Editor de Tema KDL ao Vivo">Live KDL Theme Editor</button>
-    </div>
-
-    <div class="pg-panel reveal" data-panel="lab">
-      <div class="lab-grid">
-        <div class="lab-graph">
-          <div class="lab-bar">
-            <span data-en="lk.graph · hover or drag nodes" data-pt="lk.graph · passe o mouse ou arraste nós">lk.graph · hover or drag nodes</span>
-            <span class="sp"></span>
-            <button type="button" data-graph-curved data-en="Bézier curves" data-pt="Curvas Bézier">Bézier curves</button>
-            <button type="button" data-graph-center data-en="Center" data-pt="Centralizar">Center</button>
-          </div>
-          <canvas id="graph-canvas"></canvas>
-        </div>
-        <div class="lab-side">
-          <canvas class="confetti-layer" aria-hidden="true"></canvas>
-          <div class="flip-wrap" data-flip-card title="Click to flip in 3D + confetti">
-            <div class="flip-inner">
-              <div class="flip-face front">
-                <span class="flip-pill" data-en="FRONT · CLICK FOR 3D FLIP + CONFETTI" data-pt="FRENTE · CLIQUE PARA GIRO 3D + CONFETE">FRONT · CLICK FOR 3D FLIP + CONFETTI</span>
-                <div class="flip-title" data-en="How do you flip any ImGui widget in 3D?" data-pt="Como girar qualquer widget em 3D?">How do you flip any ImGui widget in 3D?</div>
-                <div class="flip-sub">lk.motion.FlipCard · lk.draw.flip3d</div>
+            <!-- Window 1: Live ForceAtlas2 Graph -->
+            <section class="win focused" data-layout="16px,16px,54%,348px" aria-label="ForceAtlas2 Graph">
+              <header class="win-h">
+                <b>lk.graph</b>
+                <span data-en="ForceAtlas2 · drag nodes" data-pt="ForceAtlas2 · arraste nós">ForceAtlas2 · drag nodes</span>
+                <span class="badge" id="wb-graph-badge">α=0.85 · SOLVING</span>
+              </header>
+              <div class="win-body" style="padding:8px">
+                <canvas id="wb-graph-cv"></canvas>
+                <div class="graph-hud">
+                  <button type="button" class="on" data-g-curve data-en="Bézier" data-pt="Bézier">Bézier</button>
+                  <button type="button" data-g-reheat data-en="Shake" data-pt="Agitar">Shake</button>
+                  <button type="button" data-g-center data-en="Center" data-pt="Centralizar">Center</button>
+                </div>
               </div>
-              <div class="flip-face back">
-                <span class="flip-pill" data-en="BACK · PERSPECTIVE VERTEX MATH" data-pt="VERSO · PERSPECTIVA NOS VÉRTICES">BACK · PERSPECTIVE VERTEX MATH</span>
-                <div class="flip-title"><code>d.flip3d(dl, start, cx, cy, hw, θ)</code></div>
-                <div class="flip-sub" data-en="Zero shaders. Works on text, borders, icons — sleeps when settled." data-pt="Zero shaders. Funciona em texto, bordas e ícones — dorme ao acabar.">Zero shaders. Works on text, borders, icons — sleeps when settled.</div>
+            </section>
+
+            <!-- Window 2: 3D FlipCard + Synth Chime + 20-bar FFT -->
+            <section class="win" data-layout="57%,16px,41.5%,274px" aria-label="3D Motion and FFT">
+              <header class="win-h">
+                <b>lk.motion</b>
+                <span data-en="3D FlipCard + 1024-pt FFT" data-pt="FlipCard 3D + FFT 1024 pts">3D FlipCard + 1024-pt FFT</span>
+                <span class="badge ok">60 FPS</span>
+              </header>
+              <div class="win-body">
+                <div class="flip3d" id="wb-flip" role="button" tabindex="0">
+                  <div class="flip3d-in">
+                    <div class="flip3d-face front">
+                      <span class="flip3d-tag" data-en="CLICK TO FLIP · LK.DRAW.FLIP3D" data-pt="CLIQUE PARA VIRAR · LK.DRAW.FLIP3D">CLICK TO FLIP · LK.DRAW.FLIP3D</span>
+                      <div class="flip3d-title" data-en="True perspective quad projection with zero shaders" data-pt="Projeção 3D real nos vértices sem nenhum shader">True perspective quad projection with zero shaders</div>
+                      <span class="flip3d-sub" data-en="Triggers confetti + lk.synth chime + FFT burst" data-pt="Dispara confete + som lk.synth + pulso no FFT">Triggers confetti + lk.synth chime + FFT burst</span>
+                    </div>
+                    <div class="flip3d-face back">
+                      <span class="flip3d-tag" data-en="BACK FACE · ZERO CPU WHEN SETTLED" data-pt="VERSO · ZERO CPU QUANDO PARA">BACK FACE · ZERO CPU WHEN SETTLED</span>
+                      <div class="flip3d-title" data-en="Respects lk.anim.instant & stops requesting frames" data-pt="Respeita lk.anim.instant e para de pedir quadros">Respects lk.anim.instant &amp; stops requesting frames</div>
+                      <span class="flip3d-sub">card.apply(dl, start, r, ctx.now_ms)</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="eq-strip" id="wb-eq" aria-label="Live FFT bands"></div>
               </div>
-            </div>
-          </div>
-          <div class="eq-box">
-            <div class="eq-head"><span>lk.audio_bands · 24-band FFT</span><span>48 kHz</span></div>
-            <div class="eq-bars" data-eq-bars></div>
-          </div>
-          <div class="lab-indicators">
-            <span><i class="spin"></i><span data-en="lk.motion.spinner" data-pt="lk.motion.spinner">lk.motion.spinner</span></span>
-            <span><span class="dots"><b></b><b></b><b></b></span><span>typingDots</span></span>
-          </div>
-        </div>
-      </div>
-    </div>
+            </section>
 
-    <div class="pg-panel" data-panel="kdl" hidden>
-      <div class="kdl-grid">
-        <div class="kdl-edit">
-          <div class="lab-bar">
-            <select data-kdl-preset aria-label="Theme preset">
-              <option value="neon">neon.kdl</option>
-              <option value="noite">noite.kdl</option>
-              <option value="papel">papel.kdl</option>
-              <option value="terminal">terminal.kdl</option>
-            </select>
+            <!-- Window 3: Live HSV Theme Forger -->
+            <section class="win" data-layout="57%,304px,41.5%,240px" aria-label="Live Theme Forger">
+              <header class="win-h">
+                <b>lk.theme</b>
+                <span data-en="Live token forger" data-pt="Editor vivo de tokens">Live token forger</span>
+                <span class="badge" data-hex-out>#F59E0B</span>
+              </header>
+              <div class="win-body">
+                <div class="forger-row">
+                  <span data-en="Accent hue" data-pt="Matiz de destaque">Accent hue</span>
+                  <button type="button" class="copy-sm" data-forge-reset data-en="Reset" data-pt="Resetar">Reset</button>
+                </div>
+                <input type="range" class="hue-slider" min="0" max="360" value="38" data-hue aria-label="Accent hue">
+                <div class="forger-row">
+                  <span data-en="Corner radius" data-pt="Raio das bordas">Corner radius</span>
+                  <b data-rad-out>12px</b>
+                </div>
+                <input type="range" class="rad-slider" min="0" max="20" value="12" data-rad aria-label="Corner radius">
+                <div class="swatches" aria-label="Accent presets">
+                  <button type="button" class="sw-dot" style="background:#f59e0b" data-swatch="#f59e0b" title="Amber"></button>
+                  <button type="button" class="sw-dot" style="background:#60a5fa" data-swatch="#60a5fa" title="Cobalt"></button>
+                  <button type="button" class="sw-dot" style="background:#34d399" data-swatch="#34d399" title="Emerald"></button>
+                  <button type="button" class="sw-dot" style="background:#ff3ea5" data-swatch="#ff3ea5" title="Ultraviolet"></button>
+                  <button type="button" class="sw-dot" style="background:#fb7185" data-swatch="#fb7185" title="Coral"></button>
+                  <button type="button" class="sw-dot" style="background:#a78bfa" data-swatch="#a78bfa" title="Violet"></button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Window 4: Live QR Matrix -->
+            <section class="win" data-layout="16px,378px,54%,166px" aria-label="Pure Zig QR Matrix">
+              <header class="win-h">
+                <b>lk.qr</b>
+                <span data-en="Zero-allocator ISO/IEC 18004" data-pt="ISO/IEC 18004 sem alocador">Zero-allocator ISO/IEC 18004</span>
+                <span class="badge ok" id="wb-qr-meta">ISO 18004 · v2 · EC-M</span>
+              </header>
+              <div class="win-body">
+                <div class="qr-wrap">
+                  <canvas id="wb-qr-cv" width="104" height="104"></canvas>
+                  <div class="qr-side">
+                    <label for="wb-qr-in" style="font:500 11px var(--mono);color:var(--muted)" data-en="Type any URL, 2FA URI or invite code:" data-pt="Digite qualquer URL, 2FA ou convite:">Type any URL, 2FA URI or invite code:</label>
+                    <input type="text" id="wb-qr-in" class="qr-in" value="https://rshacudevidro.github.io/LarperKit/" spellcheck="false">
+                    <span style="font:400 11px var(--mono);color:var(--faint)">const q = try lk.qr.encode(text); lk.draw.qr(dl, &amp;q, r, fg, bg, 8);</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <div class="wb-toast" id="wb-toast" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="wb-dock">
+            <span data-en="<b>Tip:</b> stop moving your mouse for 1.2s and watch the top oscilloscope flatline to <b>SLEEP · 0% CPU</b>." data-pt="<b>Dica:</b> pare o mouse por 1,2s e veja o osciloscópio no topo zerar em <b>SONO · 0% CPU</b>."><b>Tip:</b> stop moving your mouse for 1.2s and watch the top oscilloscope flatline to <b>SLEEP · 0% CPU</b>.</span>
             <span class="sp"></span>
-            <button type="button" data-kdl-break data-en="break it" data-pt="quebrar">break it</button>
-            <button type="button" data-kdl-reset data-en="reset" data-pt="restaurar">reset</button>
-          </div>
-          <textarea data-kdl-input spellcheck="false" aria-label="KDL theme editor"></textarea>
-          <div class="kdl-status" data-kdl-status>✓ Valid KDL theme</div>
-        </div>
-        <div class="kdl-preview" data-kdl-preview>
-          <div class="kp-card">
-            <div class="kp-tabs"><span class="on">theme.kdl</span><span>parts.zig</span><span>preview</span></div>
-            <div style="font:700 17px var(--sans)" data-en="Live KDL Preview" data-pt="Prévia KDL ao Vivo">Live KDL Preview</div>
-            <p style="margin:6px 0 0;font-size:13.5px;opacity:.75" data-en="Edit any hex color or radius on the left. Real LarperKit apps watch the file and reload on save without restarting." data-pt="Edite qualquer cor hex ou radius à esquerda. Apps reais do LarperKit vigiam o arquivo e recarregam ao salvar sem reiniciar.">Edit any hex color or radius on the left. Real LarperKit apps watch the file and reload on save without restarting.</p>
-            <div class="kp-row">
-              <span style="font:500 13px var(--mono)" data-en="Reduced motion (lk.anim.instant)" data-pt="Reduzir movimento (lk.anim.instant)">Reduced motion (lk.anim.instant)</span>
-              <span class="kp-sw"></span>
-            </div>
-            <div class="kp-row" style="justify-content:flex-start;margin-top:18px">
-              <span class="kp-btn" data-en="Apply theme" data-pt="Aplicar tema">Apply theme</span>
-              <span class="kp-btn-soft" data-en="Cancel" data-pt="Cancelar">Cancel</span>
-            </div>
+            <span><kbd>F2</kbd> <span data-en="material" data-pt="material">material</span> · <kbd>Ctrl+K</kbd> <span data-en="palette" data-pt="paleta">palette</span></span>
           </div>
         </div>
       </div>
-    </div>
-    <span class="close">}</span>
-  </section>
 
-  <!-- FEATURE TOUR STICKY (igual ao larperCord) -->
-  <section class="node" id="tour">
-    <span class="tag reveal"><b>components</b> <i>qa_marks=#true {</i></span>
-    <h2 class="h reveal" data-en="Built from three real apps. <em>Ready for the fourth.</em>" data-pt="Nascido de três apps reais. <em>Pronto pro quarto.</em>">Built from three real apps. <em>Ready for the fourth.</em></h2>
-    <div class="tour">
-      <ol class="tour-list">
-        <li>
-          <h3 data-en="Force-directed graph & camera" data-pt="Grafo de forças e câmera 2D">Force-directed graph &amp; camera</h3>
-          <p data-en="Unifies <strong>larperNotes</strong>'s knowledge graph and <strong>larperRadmin</strong>'s mesh network map: mass repulsion, custom per-edge spring lengths, sunflower-spiral orphan ring, anchored wheel zoom, pulsing packets and non-overlapping pill labels." data-pt="Unifica o grafo de notas do <strong>larperNotes</strong> e o mapa de rede do <strong>larperRadmin</strong>: repulsão por massa, molas por aresta, anel de órfãos em espiral de girassol, zoom ancorado, pacotes pulsando e rótulos sem encavalar.">Unifies larperNotes and larperRadmin force graphs with anchored zoom and priority labels.</p>
-          <img data-shot="graph" src="images/graph-en.png" alt="Force-directed graph" loading="lazy">
-        </li>
-        <li>
-          <h3 data-en="3D flip, FFT spectrum & overlays" data-pt="Giro 3D, espectro FFT e overlays">3D flip, FFT spectrum &amp; overlays</h3>
-          <p data-en="<code>lk.motion.FlipCard</code> rotates any emitted vertices in perspective; <code>lk.audio_bands</code> runs a 1024-pt Hann FFT into 24 log bands; plus <code>lk.menu</code> right-click menus, <code>lk.dropdown</code>, bottom <code>Sheet</code>, sparklines, skeletons and confetti." data-pt="<code>lk.motion.FlipCard</code> gira qualquer vértice em perspectiva; <code>lk.audio_bands</code> faz FFT de 1024 pontos em 24 faixas; mais <code>lk.menu</code> de botão direito, <code>lk.dropdown</code>, <code>Sheet</code>, sparklines, skeletons e confete.">3D perspective vertex flip, live FFT bars, sparklines, skeletons and animated overlays.</p>
-          <img data-shot="motion" src="images/motion-en.png" alt="Motion, 3D flip and FFT" loading="lazy">
-        </li>
-        <li>
-          <h3 data-en="Workspace, tabs & Ctrl+K palette" data-pt="Workspace, abas e paleta Ctrl+K">Workspace, tabs &amp; Ctrl+K palette</h3>
-          <p data-en="Animated tab bar (<code>lk.tabs</code>) with ghost shrink-out on close, 16-language line highlighter (<code>lk.syntax</code>), fuzzy command palette (<code>lk.palette</code> + <code>lk.fuzzy</code>) and spring toasts (<code>lk.toast</code>)." data-pt="Faixa de abas animada (<code>lk.tabs</code>) com aba fantasma ao fechar, realce de sintaxe para 16 linguagens (<code>lk.syntax</code>), paleta fuzzy (<code>lk.palette</code>) e toasts com mola (<code>lk.toast</code>).">Animated tab bar, 16-language syntax highlighter, fuzzy command palette and spring toasts.</p>
-          <img data-shot="workspace" src="images/workspace-en.png" alt="Native workspace" loading="lazy">
-        </li>
-        <li>
-          <h3 data-en="HSV color picker & theme studio" data-pt="Seletor HSV e estúdio de temas">HSV color picker &amp; theme studio</h3>
-          <p data-en="Hand-drawn SV square, hue &amp; checkerboard alpha bars, hex input, recent swatches (<code>lk.color_picker</code>) and an accessible dark/light harmonious palette generator (<code>lk.theme_editor</code>)." data-pt="Quadrado SV desenhado à mão, barras de matiz e alfa xadrez, entrada hex, cores recentes (<code>lk.color_picker</code>) e gerador de paleta acessível claro/escuro (<code>lk.theme_editor</code>).">Hand-drawn HSV color picker and WCAG harmonious palette generator.</p>
-          <img data-shot="studio" src="images/studio-en.png" alt="Theme studio" loading="lazy">
-        </li>
-        <li>
-          <h3 data-en="Per-state KDL parts & LSP" data-pt="Partes KDL por estado e LSP">Per-state KDL parts &amp; LSP</h3>
-          <p data-en="Restyle any piece of any component per state (<code>:hover</code>, <code>:pressed</code>, <code>:on</code>, <code>:selected</code>, <code>:danger</code>, <code>:disabled</code>) with built-in schema checks and <code>--theme-lsp</code>." data-pt="Estilize cada pedaço de um componente por estado (<code>:hover</code>, <code>:pressed</code>, <code>:on</code>, <code>:selected</code>, <code>:danger</code>, <code>:disabled</code>) com validação e <code>--theme-lsp</code>.">Per-state component styling validated by a typed schema and built-in LSP.</p>
-          <img data-shot="parts" src="images/parts-en.png" alt="Per-state KDL parts" loading="lazy">
-        </li>
-      </ol>
-      <div class="tour-stage" aria-hidden="true"></div>
-    </div>
-    <span class="close">}</span>
-  </section>
-
-  <!-- GALERIA DE TEMAS COM SPLIT-COMPARE -->
-  <section class="node" id="gallery">
-    <span class="tag reveal"><b>themes</b> <i>compare=#true {</i></span>
-    <h2 class="h reveal" data-en="Same code. <em>Swipe across to compare.</em>" data-pt="Mesmo código. <em>Passe o mouse para comparar.</em>">Same code. <em>Swipe across to compare.</em></h2>
-    <p class="lede reveal" data-en="Move your pointer across the top two cards to wipe between <strong>Night vs Paper</strong> and <strong>Night vs Terminal</strong> live. Click any card to dress this entire page in that theme." data-pt="Passe o ponteiro sobre os dois primeiros cartões para comparar <strong>Noite vs Papel</strong> e <strong>Noite vs Terminal</strong> ao vivo. Clique em qualquer cartão para vestir esta página inteira com o tema dele.">
-      Move your pointer across the top two cards to wipe between <strong>Night vs Paper</strong> and <strong>Night vs Terminal</strong> live. Click any card to dress this entire page in that theme.
-    </p>
-    <div class="wall reveal">
-      <figure class="tcard">
-        <button type="button" class="tcard-shots" data-split data-apply-theme="papel">
-          <img data-shot="settings" src="images/settings-en.png" alt="Settings in Night theme" loading="lazy">
-          <img class="alt" data-shot="settings-paper" src="images/settings-paper-en.png" alt="Settings in Paper theme" loading="lazy">
-          <span class="tcard-split"></span>
-        </button>
-        <figcaption><span class="tnum">01</span><strong data-en="Night ↔ Paper (swipe)" data-pt="Noite ↔ Papel (passe o mouse)">Night ↔ Paper (swipe)</strong><span class="tdesc" data-en="Exact same lk.components.Page code — only the KDL file changed. Click to wear Paper." data-pt="Exatamente o mesmo código lk.components.Page — só o arquivo KDL mudou. Clique para vestir Papel.">Exact same Page code — click to wear Paper.</span></figcaption>
-      </figure>
-      <figure class="tcard">
-        <button type="button" class="tcard-shots" data-split data-apply-theme="terminal">
-          <img data-shot="dashboard" src="images/dashboard-en.png" alt="Dashboard in Night theme" loading="lazy">
-          <img class="alt" data-shot="dashboard-terminal" src="images/dashboard-terminal-en.png" alt="Dashboard in Terminal theme" loading="lazy">
-          <span class="tcard-split"></span>
-        </button>
-        <figcaption><span class="tnum">02</span><strong data-en="Aurora ↔ Terminal CRT (swipe)" data-pt="Aurora ↔ Terminal CRT (passe o mouse)">Aurora ↔ Terminal CRT (swipe)</strong><span class="tdesc" data-en="Procedural aurora vs starfield backdrop, rounded cards vs crisp mono terminal. Click to wear Terminal." data-pt="Fundo aurora vs starfield procedural, cartões arredondados vs terminal mono. Clique para vestir Terminal.">Procedural aurora vs starfield — click to wear Terminal.</span></figcaption>
-      </figure>
-      <figure class="tcard">
-        <button type="button" class="tcard-shots" data-apply-theme="noite">
-          <img data-shot="themes" src="images/themes-en.png" alt="Four themes side by side" loading="lazy">
-        </button>
-        <figcaption><span class="tnum">03</span><strong data-en="Four themes, one binary" data-pt="Quatro temas, um binário">Four themes, one binary</strong><span class="tdesc" data-en="Noite, Papel, Terminal and Neon rendered side by side in a single frame. Click to wear Noite." data-pt="Noite, Papel, Terminal e Neon lado a lado no mesmo quadro. Clique para vestir Noite.">Four themes in one frame — click to wear Noite.</span></figcaption>
-      </figure>
-      <figure class="tcard">
-        <button type="button" class="tcard-shots" data-apply-theme="neon">
-          <img data-shot="motion" src="images/motion-en.png" alt="Neon theme showcase" loading="lazy">
-        </button>
-        <figcaption><span class="tnum">04</span><strong data-en="Neon + 3D Flip + FFT" data-pt="Neon + Giro 3D + FFT">Neon + 3D Flip + FFT</strong><span class="tdesc" data-en="Perspective card flip, 24-band FFT spectrum, skeletons, QR code and context menu. Click to wear Neon." data-pt="Cartão em giro 3D, espectro FFT de 24 bandas, skeletons, QR Code e menu de contexto. Clique para vestir Neon.">3D flip, FFT spectrum and overlays — click to wear Neon.</span></figcaption>
-      </figure>
-    </div>
-    <span class="close">}</span>
-  </section>
-
-  <!-- DECISÕES DE ARQUITETURA -->
-  <section class="node" id="principles">
-    <span class="tag reveal"><b>architecture</b> <i>boring_decisions=#true {</i></span>
-    <h2 class="h reveal" data-en="No magic. <em>Six solid decisions.</em>" data-pt="Sem mágica. <em>Seis decisões diretas.</em>">No magic. <em>Six solid decisions.</em></h2>
-    <ol class="rules reveal">
-      <li><strong data-en="Sleeps at 0% CPU when idle." data-pt="Dorme em 0% de CPU parado.">Sleeps at 0% CPU when idle.</strong> <span data-en="Every widget, toast, spring, flip card and force graph cools down and stops requesting frames — verified automatically in <code>zig build test-ui</code>." data-pt="Todo widget, toast, mola, cartão 3D e grafo esfria e para de pedir quadros — conferido automaticamente em <code>zig build test-ui</code>.">Verified automatically in <code>zig build test-ui</code>.</span></li>
-      <li><strong data-en="Pure core decoupled from SDL." data-pt="Núcleo puro separado da SDL.">Pure core decoupled from SDL.</strong> <span data-en="Themes, ForceAtlas2 physics, 2D camera, ISO 18004 QR, FFT audio, waveform, syntax and fuzzy search all run under <code>zig build test</code> in milliseconds." data-pt="Temas, física ForceAtlas2, câmera 2D, QR ISO 18004, FFT, waveform, sintaxe e fuzzy rodam em <code>zig build test</code> em milissegundos.">Pure core modules run in milliseconds with zero GUI deps.</span></li>
-      <li><strong data-en="Named IDs & QA marks everywhere." data-pt="IDs por nome e marcas QA em tudo.">Named IDs &amp; QA marks everywhere.</strong> <span data-en="<code>lk.id(&quot;save&quot;, i)</code> replaces magic numbers and every clickable leaves a QA hitbox so screens are testable from day one." data-pt="<code>lk.id(&quot;salvar&quot;, i)</code> acaba com números mágicos e cada clicável deixa marca de QA para testar telas desde o primeiro dia.">Every screen is testable from day one.</span></li>
-      <li><strong data-en="Schema-checked KDL themes + LSP." data-pt="Temas KDL com esquema e LSP.">Schema-checked KDL themes + LSP.</strong> <span data-en="Typos in tokens or part states report line, column and suggestions, plus <code>--theme-check</code> and <code>--theme-lsp</code> built in." data-pt="Erros de digitação em tokens ou partes apontam linha, coluna e sugestão, com <code>--theme-check</code> e <code>--theme-lsp</code> prontos.">Built-in validation and editor language server.</span></li>
-      <li><strong data-en="Reduced motion is first-class." data-pt="Reduzir movimento de primeira classe.">Reduced motion is first-class.</strong> <span data-en="Flip <code>lk.anim.instant = true</code> and every easing, spring, flip, sheet and indicator jumps straight to its target." data-pt="Ligue <code>lk.anim.instant = true</code> e todo easing, mola, giro 3D, folha e indicador chega no alvo na hora.">One flag disables all motion cleanly.</span></li>
-      <li><strong data-en="Linux + Windows out of the box." data-pt="Linux + Windows prontos no build.">Linux + Windows out of the box.</strong> <span data-en="CI builds and executes both unit and headless UI tests natively on Linux and Windows (<code>x86_64-windows-gnu</code> + SDL3 MinGW)." data-pt="O CI compila e executa os testes puros e de UI nativamente em Linux e Windows (<code>x86_64-windows-gnu</code> + SDL3 MinGW).">Verified on Linux and Windows on every commit.</span></li>
-    </ol>
-    <span class="close">}</span>
-  </section>
-
-  <!-- TICKER 2 -->
-  <div class="ticker rev" aria-hidden="true"><div>
-    <span>ZIG BUILD TEST</span><span>ZIG BUILD TEST-UI</span><span>OFFSCREEN VITRINE</span><span>FRIBIDI RTL</span><span>STB_IMAGE</span><span>HOT RELOAD KDL</span><span>ZERO ALLOCATOR QR</span>
-    <span>ZIG BUILD TEST</span><span>ZIG BUILD TEST-UI</span><span>OFFSCREEN VITRINE</span><span>FRIBIDI RTL</span><span>STB_IMAGE</span><span>HOT RELOAD KDL</span><span>ZERO ALLOCATOR QR</span>
-  </div></div>
-
-  <!-- MÓDULOS -->
-  <section class="node" id="modules">
-    <span class="tag reveal"><b>modules</b> <i>export="larperkit" {</i></span>
-    <h2 class="h reveal" data-en="Everything in <em>one Zig import.</em>" data-pt="Tudo em <em>um único import Zig.</em>">Everything in <em>one Zig import.</em></h2>
-    <div class="mod-controls reveal">
-      <input type="search" class="mod-search" data-mod-search data-ph-en="Filter modules (graph, motion, qr, fft, tray, tabs…)" data-ph-pt="Filtrar módulos (graph, motion, qr, fft, tray, tabs…)" placeholder="Filter modules (graph, motion, qr, fft, tray, tabs…)">
-      <div class="mod-filters">
-        <button type="button" class="mod-chip active" data-mod-cat="all" data-en="All" data-pt="Todos">All</button>
-        <button type="button" class="mod-chip" data-mod-cat="motion" data-en="Motion & Graph" data-pt="Animação & Grafo">Motion &amp; Graph</button>
-        <button type="button" class="mod-chip" data-mod-cat="widgets" data-en="Widgets" data-pt="Widgets">Widgets</button>
-        <button type="button" class="mod-chip" data-mod-cat="theme" data-en="Themes & i18n" data-pt="Temas & i18n">Themes &amp; i18n</button>
-        <button type="button" class="mod-chip" data-mod-cat="core" data-en="Pure Core" data-pt="Núcleo Puro">Pure Core</button>
-        <button type="button" class="mod-chip" data-mod-cat="platform" data-en="Platform" data-pt="Plataforma">Platform</button>
+      <!-- 4 REAL ARCHITECTURE METRICS -->
+      <div class="metrics">
+        <div class="m-card">
+          <span data-en="Idle CPU Usage" data-pt="CPU em Repouso">Idle CPU Usage</span>
+          <strong>0.0%</strong>
+          <small data-en="Blocks on SDL_WaitEvent until input or next timer" data-pt="Dorme em SDL_WaitEvent até o próximo evento ou timer">Blocks on SDL_WaitEvent until input or next timer</small>
+        </div>
+        <div class="m-card">
+          <span data-en="Public Modules" data-pt="Módulos Públicos">Public Modules</span>
+          <strong>27+</strong>
+          <small data-en="Split cleanly between pure Zig core and GPU UI" data-pt="Separados entre núcleo Zig puro e interface GPU">Split cleanly between pure Zig core and GPU UI</small>
+        </div>
+        <div class="m-card">
+          <span data-en="External Runtime" data-pt="Runtime Externo">External Runtime</span>
+          <strong>0 MB</strong>
+          <small data-en="Single native binary — no Chromium, no Electron, no GC" data-pt="Binário nativo único — sem Chromium, sem Electron, sem GC">Single native binary — no Chromium, no Electron, no GC</small>
+        </div>
+        <div class="m-card">
+          <span data-en="CI Targets" data-pt="Alvos de CI">CI Targets</span>
+          <strong>Linux + Win</strong>
+          <small data-en="Headless ImGui QA tests & compile check on every push" data-pt="Testes headless do ImGui e checagem a cada commit">Headless ImGui QA tests &amp; compile check on every push</small>
+        </div>
       </div>
     </div>
-    <div class="mod-grid reveal" data-mod-grid></div>
-    <span class="close">}</span>
   </section>
 
-  <!-- ESTADO HONESTO -->
-  <section class="node" id="status">
-    <span class="tag reveal"><b>status</b> <i>honest=#true {</i></span>
-    <h2 class="h reveal" data-en="What's ready today. <em>And what's next.</em>" data-pt="O que já está pronto. <em>E o que vem depois.</em>">What's ready today. <em>And what's next.</em></h2>
-    <div class="table-scroll reveal">
-      <table class="state">
-        <thead><tr><th data-en="Area" data-pt="Área">Area</th><th data-en="State" data-pt="Estado">State</th><th data-en="Detail" data-pt="Detalhe">Detail</th></tr></thead>
-        <tbody>
-          <tr><th data-en="Themes, schema & LSP" data-pt="Temas, esquema e LSP">Themes, schema &amp; LSP</th><td><span class="chip ok" data-en="ready" data-pt="pronto">ready</span></td><td data-en="KDL inheritance, per-state parts, 10 procedural backdrops, wallpaper, WCAG palette generator, --theme-lsp" data-pt="Herança KDL, partes por estado, 10 fundos procedurais, wallpaper, gerador WCAG, --theme-lsp">KDL inheritance, parts, 10 backdrops, wallpaper, WCAG generator, LSP</td></tr>
-          <tr><th data-en="Force graph & 2D camera" data-pt="Grafo de forças e câmera 2D">Force graph &amp; 2D camera</th><td><span class="chip ok" data-en="ready" data-pt="pronto">ready</span></td><td data-en="ForceAtlas2 sim, custom springs, orphan spiral, anchored zoom, curved/pulsing edges, priority labels" data-pt="ForceAtlas2, molas customizadas, órfãos em girassol, zoom ancorado, curvas/pulsos, rótulos">ForceAtlas2, anchored zoom, curved/pulsing edges, priority labels</td></tr>
-          <tr><th data-en="Motion, 3D flip & overlays" data-pt="Animações, giro 3D e overlays">Motion, 3D flip &amp; overlays</th><td><span class="chip ok" data-en="ready" data-pt="pronto">ready</span></td><td data-en="Spring, FlipCard 3D, stagger, toasts + confetti, tabs, palette, dropdown, context menu, bottom Sheet" data-pt="Mola, FlipCard 3D, stagger, toasts + confete, abas, paleta, dropdown, menu de contexto, Sheet">Spring, FlipCard 3D, stagger, toasts, tabs, palette, dropdown, menu, Sheet</td></tr>
-          <tr><th data-en="QR Code, Audio FFT & Tray" data-pt="QR Code, Áudio FFT e Bandeja">QR Code, Audio FFT &amp; Tray</th><td><span class="chip ok" data-en="ready" data-pt="pronto">ready</span></td><td data-en="Zero-alloc ISO 18004 QR, 1024-pt FFT, RMS waveform, UI synth, cross-platform SDL3 system tray" data-pt="QR ISO 18004 zero-alocador, FFT 1024 pts, waveform RMS, synth de UI, bandeja SDL3">Zero-alloc QR, FFT, waveform, UI synth, SDL3 system tray</td></tr>
-          <tr><th data-en="Lua 5.4 plugin runtime" data-pt="Runtime de plugins Lua 5.4">Lua 5.4 plugin runtime</th><td><span class="chip part" data-en="in pendente/" data-pt="em pendente/">in pendente/</span></td><td data-en="Snapshot imported from larperCord; decoupling sandbox & host bindings next" data-pt="Snapshot importado do larperCord; desacoplamento da sandbox na próxima onda">Snapshot imported from larperCord; decoupling sandbox next</td></tr>
-          <tr><th data-en="System font fallback" data-pt="Fallback de fontes do sistema">System font fallback</th><td><span class="chip part" data-en="in pendente/" data-pt="em pendente/">in pendente/</span></td><td data-en="Per-script fontconfig/Windows font discovery waiting in pendente/" data-pt="Descoberta de fontes por escrita (fontconfig/Windows) aguardando em pendente/">Per-script system font discovery waiting in pendente/</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <span class="close">}</span>
-  </section>
-
-  <!-- QUICKSTART -->
-  <section class="node" id="quickstart">
-    <span class="tag reveal"><b>quickstart</b> <i>zig="0.17" {</i></span>
-    <h2 class="h reveal" data-en="Ship a native app <em>in 60 seconds.</em>" data-pt="Suba um app nativo <em>em 60 segundos.</em>">Ship a native app <em>in 60 seconds.</em></h2>
-    <div class="code-grid reveal">
-      <div class="codebox">
-        <div class="codebox-bar"><span>build.zig</span><button type="button" class="typed-copy" data-copy='const kit = b.dependency("larperkit", .{ .target = target, .optimize = optimize });
-exe.root_module.addImport("larperkit", kit.module("larperkit"));
-@import("larperkit").installSdl(b, kit);' data-en="copy" data-pt="copiar">copy</button></div>
-        <pre><code>const kit = b.dependency("larperkit", .{
-    .target = target,
-    .optimize = optimize,
-});
-exe.root_module.addImport("larperkit", kit.module("larperkit"));
-@import("larperkit").installSdl(b, kit); // SDL3.dll on Windows</code></pre>
+  <!-- BENTO ARCHITECTURAL SHOWCASE -->
+  <section class="sect" id="showcase">
+    <div class="wrap">
+      <div class="sect-head">
+        <div>
+          <span class="sect-kicker" data-en="01 · Real Offscreen Captures & Live Shaders" data-pt="01 · Capturas Reais & Fundos ao Vivo">01 · Real Offscreen Captures &amp; Live Shaders</span>
+          <h2 data-en="One binary, <em>infinite</em><br>visual identities." data-pt="Um binário, <em>infinitas</em><br>identidades visuais.">One binary, <em>infinite</em><br>visual identities.</h2>
+        </div>
+        <p class="sect-sub" data-en="Every screenshot below is rendered directly by <code>examples/vitrine</code> on Linux via real OpenGL 3 + Dear ImGui. Drag the curtain dividers or switch procedural backdrops live." data-pt="Cada captura abaixo foi renderizada direto pelo <code>examples/vitrine</code> em Linux com OpenGL 3 + Dear ImGui real. Arraste as cortinas ou troque os fundos procedurais ao vivo.">
+          Every screenshot below is rendered directly by <code>examples/vitrine</code> on Linux via real OpenGL 3 + Dear ImGui. Drag the curtain dividers or switch procedural backdrops live.
+        </p>
       </div>
-      <div class="codebox">
-        <div class="codebox-bar"><span>src/main.zig</span><button type="button" class="typed-copy" data-copy='const lk = @import("larperkit");
+
+      <div class="bento">
+        <!-- Tactile Curtain Compare: Night vs Paper -->
+        <article class="card c-7">
+          <div class="card-h">
+            <h3 data-en="Hot-Reload KDL Themes — Drag to Compare" data-pt="Temas KDL ao Vivo — Arraste para Comparar">Hot-Reload KDL Themes — Drag to Compare</h3>
+            <span>Night ↔ Paper</span>
+          </div>
+          <div class="curtain" style="--pos:52%">
+            <img src="images/settings-en.png" alt="LarperKit Night theme settings" loading="lazy">
+            <img class="over" src="images/settings-paper-en.png" alt="LarperKit Paper light theme settings" loading="lazy">
+            <span class="curtain-lbl l">night.kdl</span>
+            <span class="curtain-lbl r">paper.kdl</span>
+            <div class="curtain-bar"></div>
+            <div class="curtain-knob">↔</div>
+          </div>
+        </article>
+
+        <!-- Live Procedural Backdrop Studio -->
+        <article class="card c-5">
+          <div class="card-h">
+            <h3 data-en="Procedural Backdrops" data-pt="Fundos Procedurais">Procedural Backdrops</h3>
+            <span>lk.backdrop</span>
+          </div>
+          <div class="bd-stage">
+            <canvas id="backdrop-cv"></canvas>
+          </div>
+          <div class="bd-pills">
+            <button type="button" class="bd-pill on" data-bd="aurora">aurora</button>
+            <button type="button" class="bd-pill" data-bd="starfield">starfield</button>
+            <button type="button" class="bd-pill" data-bd="radar">radar</button>
+            <button type="button" class="bd-pill" data-bd="matrix">matrix</button>
+            <button type="button" class="bd-pill" data-bd="waves">waves</button>
+            <button type="button" class="bd-pill" data-bd="orbit">orbit</button>
+          </div>
+          <p class="card-p" style="padding-top:12px" data-en="Six zero-texture procedural backdrops composable directly inside any KDL theme layout block." data-pt="Seis fundos procedurais sem texturas que você compõe direto no bloco <code>layout</code> do tema KDL.">Six zero-texture procedural backdrops composable directly inside any KDL theme layout block.</p>
+        </article>
+
+        <!-- 3-Act Vitrine Reel -->
+        <article class="card c-6">
+          <div class="card-h">
+            <h3 data-en="3-Act Vitrine Reel" data-pt="Vitrine em 3 Atos">3-Act Vitrine Reel</h3>
+            <span id="reel-label" data-en="Animated GIF" data-pt="GIF Animado">Animated GIF</span>
+          </div>
+          <button type="button" class="shot-btn" data-lightbox data-lb-en="LarperKit Vitrine — Live OpenGL 3 capture" data-lb-pt="Vitrine LarperKit — Captura real OpenGL 3">
+            <img id="reel-img" src="images/demo-en.gif" alt="LarperKit 3-act animated showcase" loading="lazy">
+          </button>
+          <div class="reel-tabs">
+            <button type="button" class="on" data-reel-src="images/demo-en.gif" data-en="3-Act GIF" data-pt="GIF 3 Atos">3-Act GIF</button>
+            <button type="button" data-reel-src="images/graph-en.png" data-en="Graph" data-pt="Grafo">Graph</button>
+            <button type="button" data-reel-src="images/motion-en.png" data-en="Motion & QR" data-pt="Motion & QR">Motion &amp; QR</button>
+            <button type="button" data-reel-src="images/workspace-en.png" data-en="Workspace" data-pt="Workspace">Workspace</button>
+            <button type="button" data-reel-src="images/studio-en.png" data-en="Studio" data-pt="Estúdio">Studio</button>
+          </div>
+        </article>
+
+        <!-- Curtain Compare 2: Aurora vs Terminal -->
+        <article class="card c-6">
+          <div class="card-h">
+            <h3 data-en="Same Layout, Zero Code Changes" data-pt="Mesmo Código, Zero Reescrita">Same Layout, Zero Code Changes</h3>
+            <span>Aurora ↔ Terminal</span>
+          </div>
+          <div class="curtain" style="--pos:48%">
+            <img src="images/dashboard-en.png" alt="LarperKit Aurora dashboard" loading="lazy">
+            <img class="over" src="images/dashboard-terminal-en.png" alt="LarperKit Terminal phosphor dashboard" loading="lazy">
+            <span class="curtain-lbl l">aurora.kdl</span>
+            <span class="curtain-lbl r">terminal.kdl</span>
+            <div class="curtain-bar"></div>
+            <div class="curtain-knob">↔</div>
+          </div>
+          <p class="card-p" style="padding-top:12px" data-en="Swap fonts, spacing, corner radii, borders and backdrop shaders in one KDL file." data-pt="Troque fontes, espaçamento, raios, bordas e fundos procedurais em um único arquivo KDL.">Swap fonts, spacing, corner radii, borders and backdrop shaders in one KDL file.</p>
+        </article>
+
+        <!-- 3 Crisp Offscreen Lightbox Shots -->
+        <article class="card c-4">
+          <div class="card-h"><h3>lk.graph</h3><span>ForceAtlas2</span></div>
+          <button type="button" class="shot-btn" data-lightbox data-lb-en="lk.graph — ForceAtlas2 + infinite 2D camera" data-lb-pt="lk.graph — ForceAtlas2 + câmera 2D infinita">
+            <img src="images/graph-en.png" alt="ForceAtlas2 Graph screenshot" loading="lazy">
+          </button>
+        </article>
+
+        <article class="card c-4">
+          <div class="card-h"><h3>lk.components</h3><span>Widgets &amp; Pickers</span></div>
+          <button type="button" class="shot-btn" data-lightbox data-lb-en="lk.components — Pills, avatars, dropdowns, sliders & HSV picker" data-lb-pt="lk.components — Pílulas, avatares, dropdowns, sliders e seletor HSV">
+            <img src="images/parts-en.png" alt="LarperKit widgets catalog screenshot" loading="lazy">
+          </button>
+        </article>
+
+        <article class="card c-4">
+          <div class="card-h"><h3>lk.theme</h3><span>11 Built-in Presets</span></div>
+          <button type="button" class="shot-btn" data-lightbox data-lb-en="lk.theme — 11 schema-validated KDL themes" data-lb-pt="lk.theme — 11 temas KDL validados por esquema">
+            <img src="images/themes-en.png" alt="LarperKit theme presets screenshot" loading="lazy">
+          </button>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE + SEARCHABLE MODULES -->
+  <section class="sect" id="modules">
+    <div class="wrap">
+      <div class="sect-head">
+        <div>
+          <span class="sect-kicker" data-en="02 · Modular Architecture" data-pt="02 · Arquitetura Modular">02 · Modular Architecture</span>
+          <h2 data-en="Pure Zig core.<br><em>Zero-bloat</em> GPU UI." data-pt="Núcleo Zig puro.<br>UI GPU <em>sem excessos</em>.">Pure Zig core.<br><em>Zero-bloat</em> GPU UI.</h2>
+        </div>
+        <p class="sect-sub" data-en="Math, KDL parsing, ForceAtlas2 physics, ISO 18004 QR codes and 1024-pt FFT compile and test in pure Zig without touching SDL or OpenGL." data-pt="Matemática, parser KDL, física ForceAtlas2, QR Code ISO 18004 e FFT de 1024 pontos compilam e testam em Zig puro sem encostar em SDL ou OpenGL.">
+          Math, KDL parsing, ForceAtlas2 physics, ISO 18004 QR codes and 1024-pt FFT compile and test in pure Zig without touching SDL or OpenGL.
+        </p>
+      </div>
+
+      <div class="arch-bar">
+        <div class="arch-box">
+          <b data-en="Layer 1 · Pure Zig Core (zig build test)" data-pt="Camada 1 · Núcleo Zig Puro (zig build test)">Layer 1 · Pure Zig Core (zig build test)</b>
+          <p data-en="<code>lk.kdl</code> · <code>lk.graph_sim</code> · <code>lk.camera</code> · <code>lk.qr</code> · <code>lk.waveform</code> · <code>lk.audio_bands</code> · <code>lk.i18n</code> — zero C imports, instant unit tests." data-pt="<code>lk.kdl</code> · <code>lk.graph_sim</code> · <code>lk.camera</code> · <code>lk.qr</code> · <code>lk.waveform</code> · <code>lk.audio_bands</code> · <code>lk.i18n</code> — zero imports C, testes instantâneos."><code>lk.kdl</code> · <code>lk.graph_sim</code> · <code>lk.camera</code> · <code>lk.qr</code> · <code>lk.waveform</code> · <code>lk.audio_bands</code> · <code>lk.i18n</code> — zero C imports, instant unit tests.</p>
+        </div>
+        <div class="arch-box">
+          <b data-en="Layer 2 · Native GPU & OS Shell (zig build test-ui)" data-pt="Camada 2 · GPU Nativa & OS (zig build test-ui)">Layer 2 · Native GPU &amp; OS Shell (zig build test-ui)</b>
+          <p data-en="<code>lk.window</code> · <code>lk.draw</code> · <code>lk.motion</code> · <code>lk.graph</code> · <code>lk.components</code> · <code>lk.dropdown</code> · <code>lk.menu</code> · <code>lk.tray</code> — verified headless on CI." data-pt="<code>lk.window</code> · <code>lk.draw</code> · <code>lk.motion</code> · <code>lk.graph</code> · <code>lk.components</code> · <code>lk.dropdown</code> · <code>lk.menu</code> · <code>lk.tray</code> — validado headless no CI."><code>lk.window</code> · <code>lk.draw</code> · <code>lk.motion</code> · <code>lk.graph</code> · <code>lk.components</code> · <code>lk.dropdown</code> · <code>lk.menu</code> · <code>lk.tray</code> — verified headless on CI.</p>
+        </div>
+      </div>
+
+      <div class="mod-controls">
+        <input type="search" class="mod-search" data-mod-search data-ph-en="Filter 27 modules (graph, qr, tray, fft, kdl, motion…)" data-ph-pt="Filtrar 27 módulos (graph, qr, tray, fft, kdl, motion…)" placeholder="Filter 27 modules (graph, qr, tray, fft, kdl, motion…)">
+        <div class="mod-filters">
+          <button type="button" class="mod-chip active" data-mod-cat="all" data-en="All" data-pt="Todos">All</button>
+          <button type="button" class="mod-chip" data-mod-cat="motion" data-en="Motion & Graph" data-pt="Motion & Grafo">Motion &amp; Graph</button>
+          <button type="button" class="mod-chip" data-mod-cat="widgets" data-en="Widgets" data-pt="Widgets">Widgets</button>
+          <button type="button" class="mod-chip" data-mod-cat="core" data-en="Pure Core" data-pt="Núcleo Puro">Pure Core</button>
+          <button type="button" class="mod-chip" data-mod-cat="theme" data-en="Theme & i18n" data-pt="Tema & i18n">Theme &amp; i18n</button>
+          <button type="button" class="mod-chip" data-mod-cat="platform" data-en="Platform" data-pt="Plataforma">Platform</button>
+        </div>
+      </div>
+
+      <div class="mod-grid" data-mod-grid></div>
+    </div>
+  </section>
+
+  <!-- QUICKSTART CODE -->
+  <section class="sect" id="quickstart">
+    <div class="wrap">
+      <div class="sect-head">
+        <div>
+          <span class="sect-kicker" data-en="03 · Quickstart" data-pt="03 · Início Rápido">03 · Quickstart</span>
+          <h2 data-en="Up and running in <em>20 lines</em>." data-pt="Rodando em <em>20 linhas</em>.">Up and running in <em>20 lines</em>.</h2>
+        </div>
+        <a class="btn" href="guide.html" data-en="Full Step-by-Step Guide →" data-pt="Ver Guia Completo →">Full Step-by-Step Guide →</a>
+      </div>
+
+      <div class="code-2">
+        <div class="codebox">
+          <div class="codebox-bar">
+            <span>src/main.zig</span>
+            <button type="button" class="copy-sm" data-copy="const lk = @import(&quot;larperkit&quot;);
 pub fn main(init: std.process.Init) !void {
-    lk.app.name = "MyApp";
     lk.components.register();
-    var th = try lk.theme.load(init.gpa, "layout { aurora; spacer }", null, null);
+    var th = try lk.theme.load(init.gpa, &quot;colors { bg \&quot;#080a0f\&quot; accent \&quot;#f59e0b\&quot; }&quot;, null, null);
     defer th.deinit();
-    var st: State = .{};
-    try lk.window.run(.{ .title = "MyApp", .theme = &th }, &st, draw);
-}' data-en="copy" data-pt="copiar">copy</button></div>
-        <pre><code>const lk = @import("larperkit");
+    var st: App = .{};
+    try lk.window.run(.{ .title = &quot;Hello&quot;, .theme = &amp;th }, &amp;st, draw);
+}" data-en="Copy" data-pt="Copiar">Copy</button>
+          </div>
+          <pre><code>const std = @import("std");
+const lk = @import("larperkit");
+
+const App = struct { dark: bool = true, vol: f32 = 0.7 };
 
 pub fn main(init: std.process.Init) !void {
-    lk.app.name = "MyApp";
     lk.components.register();
-    var th = try lk.theme.load(init.gpa, "layout { aurora; spacer }", null, null);
+    var th = try lk.theme.load(
+        init.gpa,
+        "colors { bg \"#080a0f\" accent \"#f59e0b\" }\nlayout { aurora; spacer }",
+        null,
+        null,
+    );
     defer th.deinit();
-    var st: State = .{};
-    try lk.window.run(.{ .title = "MyApp", .theme = &th }, &st, draw);
+    var st: App = .{};
+    try lk.window.run(.{ .title = "Hello", .theme = &amp;th }, &amp;st, draw);
 }</code></pre>
+        </div>
+
+        <div class="codebox">
+          <div class="codebox-bar">
+            <span>theme.kdl · hot-reloaded</span>
+            <button type="button" class="copy-sm" data-copy="colors { bg &quot;#080a0f&quot; surface &quot;#111520&quot; accent &quot;#f59e0b&quot; }
+layout { aurora; spacer; card }" data-en="Copy" data-pt="Copiar">Copy</button>
+          </div>
+          <pre><code>// Schema-validated KDL theme — zero rebuilds on edit
+colors {
+    bg      "#080a0f"
+    surface "#111520"
+    text    "#f2efe9"
+    accent  "#f59e0b"
+    online  "#34d399"
+}
+metrics {
+    radius 12
+    pad    16
+}
+layout {
+    aurora speed=0.6
+    spacer
+}</code></pre>
+        </div>
       </div>
     </div>
-    <div class="cta reveal" style="margin-top:24px">
-      <a class="btn primary" href="guide.html" data-en="Read the full Guide →" data-pt="Ler o Guia completo →">Read the full Guide →</a>
-      <a class="btn" href="api.html" data-en="Browse API Reference" data-pt="Ver Referência da API">Browse API Reference</a>
-      <a class="btn" href="https://github.com/RshaCuDeVidro/LarperKit/releases/tag/v0.3.0" target="_blank" rel="noopener">v0.3.0 Release ↗</a>
-    </div>
-    <span class="close">}</span>
   </section>
 </main>
 
-<footer class="colophon">
-  <div>
-    <p><strong style="color:var(--text)">LarperKit</strong> v0.3.0</p>
-    <p data-en="Native Zig + SDL3 + Dear ImGui UI toolkit shared by larperCord, larperNotes and larperRadmin." data-pt="Toolkit de UI nativa em Zig + SDL3 + Dear ImGui compartilhado por larperCord, larperNotes e larperRadmin.">Native Zig + SDL3 + Dear ImGui UI toolkit shared by larperCord, larperNotes and larperRadmin.</p>
-    <p data-en="Licensed under GPL-3.0. Self-hosted OFL fonts." data-pt="Licença GPL-3.0. Fontes OFL embutidas.">Licensed under GPL-3.0. Self-hosted OFL fonts.</p>
-  </div>
-  <div>
-    <h3 data-en="Documentation" data-pt="Documentação">Documentation</h3>
-    <a href="guide.html" data-en="Getting Started Guide" data-pt="Guia de Primeiros Passos">Getting Started Guide</a>
-    <a href="api.html" data-en="API Reference" data-pt="Referência da API">API Reference</a>
-    <a href="https://github.com/RshaCuDeVidro/LarperKit/blob/main/EXAMPLES.md" target="_blank" rel="noopener">EXAMPLES.md</a>
-    <a href="https://github.com/RshaCuDeVidro/LarperKit/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md</a>
-  </div>
-  <div>
-    <h3 data-en="Ecosystem" data-pt="Ecossistema">Ecosystem</h3>
-    <a href="https://github.com/RshaCuDeVidro/LarperKit" target="_blank" rel="noopener">LarperKit (GitHub)</a>
-    <a href="https://github.com/RshaCuDeVidro/larperCord" target="_blank" rel="noopener">larperCord</a>
-    <a href="https://github.com/RshaCuDeVidro/LarperKit/blob/main/ORIGINS.md" target="_blank" rel="noopener">ORIGINS.md</a>
+<footer class="foot">
+  <div class="foot-in">
+    <div>
+      <a class="logo" href="index.html">
+        <span class="logo-sq" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/></svg>
+        </span>
+        <span>LarperKit</span>
+      </a>
+      <p style="margin-top:12px" data-en="Born from real native Zig apps (larperCord, larperNotes, larperRadmin). MIT licensed, zero external CDN dependencies." data-pt="Nascido de apps nativos reais em Zig (larperCord, larperNotes, larperRadmin). Licença MIT, zero dependências externas.">Born from real native Zig apps (larperCord, larperNotes, larperRadmin). MIT licensed, zero external CDN dependencies.</p>
+    </div>
+    <div>
+      <h4 data-en="Documentation" data-pt="Documentação">Documentation</h4>
+      <a href="guide.html" data-en="Getting Started Guide" data-pt="Guia de Início Rápido">Getting Started Guide</a>
+      <a href="api.html" data-en="API Reference" data-pt="Referência da API">API Reference</a>
+      <a href="https://github.com/RshaCuDeVidro/LarperKit/blob/main/EXAMPLES.md" target="_blank" rel="noopener">EXAMPLES.md ↗</a>
+      <a href="https://github.com/RshaCuDeVidro/LarperKit/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG.md ↗</a>
+    </div>
+    <div>
+      <h4 data-en="Project" data-pt="Projeto">Project</h4>
+      <a href="https://github.com/RshaCuDeVidro/LarperKit" target="_blank" rel="noopener">GitHub Repository ↗</a>
+      <a href="https://github.com/RshaCuDeVidro/LarperKit/releases/tag/v0.3.0" target="_blank" rel="noopener">Release v0.3.0 ↗</a>
+      <a href="https://github.com/RshaCuDeVidro/LarperKit/actions" target="_blank" rel="noopener">CI Status ↗</a>
+      <a href="https://github.com/RshaCuDeVidro/LarperKit/blob/main/ORIGINS.md" target="_blank" rel="noopener">ORIGINS.md ↗</a>
+    </div>
   </div>
 </footer>
 
-<div class="statusbar">
-  <span class="sb-prog" aria-hidden="true"></span>
-  <span class="sb-dot" aria-hidden="true"></span>
-  <span>larperkit v0.3.0</span>
-  <button type="button" class="sb-btn" data-next-theme title="Press F2 to switch theme">
-    <span data-en="theme:" data-pt="tema:">theme:</span>
-    <b data-theme-name>Neon</b>
-    <span class="sb-hide-sm">(<kbd>F2</kbd>)</span>
-  </button>
-  <span class="sb-spacer"></span>
-  <button type="button" class="sb-btn sb-hide-sm" data-open-palette><kbd>Ctrl+K</kbd> <span data-en="palette" data-pt="paleta">palette</span></button>
-  <span class="sb-pos">top</span>
-  <span class="sb-clock">--:--</span>
-</div>
-
-<div class="modal-bg" id="lightbox-modal" role="dialog" aria-modal="true">
-  <div class="lightbox">
-    <img id="lightbox-img" src="" alt="">
-    <div class="lightbox-cap"><span id="lightbox-cap"></span><button type="button" class="typed-copy" data-close-lb>Esc</button></div>
+<!-- Lightbox Modal -->
+<div class="modal" id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Screenshot preview">
+  <div class="lb-box">
+    <img id="lb-img" src="images/graph-en.png" alt="Screenshot preview">
+    <div class="lb-cap">
+      <span id="lb-cap-txt">LarperKit</span>
+      <button type="button" class="pill-btn" id="lb-close">Esc</button>
+    </div>
   </div>
 </div>
 
-<div class="modal-bg" id="palette-modal" role="dialog" aria-modal="true" aria-label="Command palette">
-  <div class="palette-box">
-    <input type="search" id="palette-input" class="palette-in" data-ph-en="Jump to a section, theme or module…" data-ph-pt="Vá para uma seção, tema ou módulo…" placeholder="Jump to a section, theme or module…">
-    <div class="palette-list" id="palette-list"></div>
-    <div class="palette-foot" data-en="↑↓ select · Enter open · F2 next theme · Esc close" data-pt="↑↓ escolher · Enter abrir · F2 próximo tema · Esc fechar">↑↓ select · Enter open · F2 next theme · Esc close</div>
+<!-- Command Palette (Ctrl+K) -->
+<div class="modal" id="palette-modal" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="pal-box">
+    <input type="search" id="palette-input" class="pal-in" data-ph-en="Jump to a section, material or lk.* module…" data-ph-pt="Ir para uma seção, material ou módulo lk.*…" placeholder="Jump to a section, material or lk.* module…">
+    <div class="pal-list" id="palette-list"></div>
+    <div class="pal-foot" data-en="↑↓ navigate · Enter open · F2 next material · Esc close" data-pt="↑↓ navegar · Enter abrir · F2 próximo material · Esc fechar">↑↓ navigate · Enter open · F2 next material · Esc close</div>
   </div>
 </div>
 

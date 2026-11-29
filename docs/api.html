@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="neon">
+<html lang="en" data-theme="blueprint">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,48 +7,67 @@
 <link rel="stylesheet" href="assets/site.css">
 </head>
 <body>
-<div class="fx-layer" aria-hidden="true"></div>
 
-<header class="topnav">
-  <a class="brand" href="index.html"><span class="brand-mark">lk</span><span>LarperKit</span><small>v0.3.0</small></a>
-  <nav class="nav" aria-label="Main">
-    <a href="index.html#playground" data-en="Playground" data-pt="Playground">Playground</a>
-    <a href="index.html#tour" data-en="Tour" data-pt="Recursos">Tour</a>
-    <a href="index.html#gallery" data-en="Themes" data-pt="Temas">Themes</a>
-    <a href="guide.html" data-en="Guide" data-pt="Guia">Guide</a>
-    <a href="api.html" class="active" data-en="API" data-pt="API">API</a>
-  </nav>
-  <span class="nav-spacer"></span>
-  <div class="nav-actions">
-    <button type="button" class="nav-pill" data-open-palette><kbd>Ctrl+K</kbd></button>
-    <button type="button" class="nav-pill" data-lang-toggle>PT</button>
-    <a class="nav-pill" href="https://github.com/RshaCuDeVidro/LarperKit" target="_blank" rel="noopener">GitHub</a>
-    <button type="button" class="nav-burger" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h12"/></svg></button>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html">
+      <span class="logo-sq" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/></svg>
+      </span>
+      <span>LarperKit</span>
+      <small>v0.3.0</small>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      <a href="index.html#workbench" data-en="Workbench" data-pt="Bancada">Workbench</a>
+      <a href="index.html#showcase" data-en="Showcase" data-pt="Vitrine">Showcase</a>
+      <a href="index.html#modules" data-en="Modules" data-pt="Módulos">Modules</a>
+      <a href="guide.html" data-en="Guide" data-pt="Guia">Guide</a>
+      <a href="api.html" class="active" data-en="API" data-pt="API">API</a>
+    </nav>
+
+    <span class="sp"></span>
+
+    <div class="idle-meter sleep" title="Live frame loop monitor">
+      <span class="idle-dot"></span>
+      <canvas id="idle-cv" width="46" height="18" aria-hidden="true"></canvas>
+      <span class="idle-txt">SLEEP · 0% CPU</span>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="pill-btn hide-sm" data-open-palette><kbd>Ctrl+K</kbd></button>
+      <button type="button" class="pill-btn" data-next-theme title="Cycle material (F2)"><span data-theme-name>Blueprint</span></button>
+      <button type="button" class="pill-btn" data-lang-toggle>PT-BR</button>
+      <a class="pill-btn hide-sm" href="https://github.com/RshaCuDeVidro/LarperKit" target="_blank" rel="noopener">GitHub</a>
+      <button type="button" class="burger" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h12"/></svg>
+      </button>
+    </div>
   </div>
 </header>
 
-<div class="guide-layout">
+<div class="doc-grid">
   <aside class="side">
     <p data-en="Documentation" data-pt="Documentação">Documentation</p>
     <a href="guide.html" data-en="Getting Started" data-pt="Primeiros Passos">Getting Started</a>
     <a href="api.html" class="on" data-en="API Reference" data-pt="Referência da API">API Reference</a>
-    <a href="index.html#playground" data-en="Live Playground" data-pt="Playground">Live Playground</a>
-    <a href="index.html#gallery" data-en="Theme Gallery" data-pt="Galeria de Temas">Theme Gallery</a>
+    <a href="index.html#workbench" data-en="Live Workbench" data-pt="Bancada Viva">Live Workbench</a>
+    <a href="index.html#showcase" data-en="Showcase" data-pt="Vitrine">Showcase</a>
   </aside>
 
   <main class="prose" style="max-width:none">
-    <span class="tag"><b>api</b> <i>root="src/larperkit.zig" {</i></span>
+    <span class="sect-kicker">api · src/larperkit.zig</span>
     <h1 data-en="API Reference" data-pt="Referência da API">API Reference</h1>
-    <p data-en="Every public module exported by <code>@import(&quot;larperkit&quot;)</code>. Search live or jump straight to the source on GitHub." data-pt="Todos os módulos públicos exportados por <code>@import(&quot;larperkit&quot;)</code>. Busque ao vivo ou abra o código direto no GitHub.">Every public module exported by <code>@import("larperkit")</code>.</p>
+    <p data-en="Every public module exported by <code>@import(&quot;larperkit&quot;)</code>. Filter live or jump straight to the Zig source on GitHub." data-pt="Todos os módulos públicos exportados por <code>@import(&quot;larperkit&quot;)</code>. Filtre ao vivo ou abra o código Zig direto no GitHub.">Every public module exported by <code>@import("larperkit")</code>.</p>
 
     <div class="mod-controls">
       <input type="search" class="mod-search" data-mod-search data-ph-en="Search API modules (graph, motion, qr, tray, theme…)" data-ph-pt="Buscar módulos da API (graph, motion, qr, tray, theme…)" placeholder="Search API modules (graph, motion, qr, tray, theme…)">
       <div class="mod-filters">
         <button type="button" class="mod-chip active" data-mod-cat="all" data-en="All" data-pt="Todos">All</button>
-        <button type="button" class="mod-chip" data-mod-cat="motion" data-en="Motion & Graph" data-pt="Animação & Grafo">Motion &amp; Graph</button>
+        <button type="button" class="mod-chip" data-mod-cat="motion" data-en="Motion & Graph" data-pt="Motion & Grafo">Motion &amp; Graph</button>
         <button type="button" class="mod-chip" data-mod-cat="widgets" data-en="Widgets" data-pt="Widgets">Widgets</button>
-        <button type="button" class="mod-chip" data-mod-cat="theme" data-en="Themes & i18n" data-pt="Temas & i18n">Themes &amp; i18n</button>
         <button type="button" class="mod-chip" data-mod-cat="core" data-en="Pure Core" data-pt="Núcleo Puro">Pure Core</button>
+        <button type="button" class="mod-chip" data-mod-cat="theme" data-en="Themes & i18n" data-pt="Temas & i18n">Themes &amp; i18n</button>
         <button type="button" class="mod-chip" data-mod-cat="platform" data-en="Platform" data-pt="Plataforma">Platform</button>
       </div>
     </div>
@@ -68,7 +87,6 @@
         <tr><td><code>lk.waveform</code></td><td><code>Acumulador</code>, <code>reduzir</code>, <code>msNoPonto</code>, <code>fracao</code>, <code>tempo</code>, <code>proximaMudanca</code></td></tr>
       </tbody>
     </table>
-    <span class="close">}</span>
   </main>
 
   <aside class="toc">
@@ -77,19 +95,35 @@
   </aside>
 </div>
 
-<div class="statusbar">
-  <span class="sb-prog"></span><span class="sb-dot"></span><span>larperkit · api</span>
-  <button type="button" class="sb-btn" data-next-theme><span data-en="theme:" data-pt="tema:">theme:</span> <b data-theme-name>Neon</b> <span class="sb-hide-sm">(<kbd>F2</kbd>)</span></button>
-  <span class="sb-spacer"></span>
-  <button type="button" class="sb-btn sb-hide-sm" data-open-palette><kbd>Ctrl+K</kbd></button>
-  <span class="sb-pos">top</span><span class="sb-clock">--:--</span>
-</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div>
+      <a class="logo" href="index.html">
+        <span class="logo-sq" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="18" height="8" rx="1.5"/></svg>
+        </span>
+        <span>LarperKit</span>
+      </a>
+      <p style="margin-top:12px" data-en="Idle-first native desktop UI kit for Zig. MIT licensed." data-pt="Kit nativo de UI desktop ocioso em Zig. Licença MIT.">Idle-first native desktop UI kit for Zig. MIT licensed.</p>
+    </div>
+    <div>
+      <h4 data-en="Navigation" data-pt="Navegação">Navigation</h4>
+      <a href="index.html" data-en="Home Workbench" data-pt="Bancada Inicial">Home Workbench</a>
+      <a href="guide.html" data-en="Getting Started Guide" data-pt="Guia de Início Rápido">Getting Started Guide</a>
+    </div>
+    <div>
+      <h4 data-en="Shortcuts" data-pt="Atalhos">Shortcuts</h4>
+      <a href="#quick-sheet"><kbd>F2</kbd> <span data-en="cycle material" data-pt="trocar material">cycle material</span></a>
+      <a href="#quick-sheet"><kbd>Ctrl+K</kbd> <span data-en="command palette" data-pt="paleta de comandos">command palette</span></a>
+    </div>
+  </div>
+</footer>
 
-<div class="modal-bg" id="palette-modal" role="dialog" aria-modal="true">
-  <div class="palette-box">
-    <input type="search" id="palette-input" class="palette-in" data-ph-en="Jump to a section, theme or module…" data-ph-pt="Vá para uma seção, tema ou módulo…" placeholder="Jump to a section, theme or module…">
-    <div class="palette-list" id="palette-list"></div>
-    <div class="palette-foot" data-en="↑↓ select · Enter open · F2 next theme · Esc close" data-pt="↑↓ escolher · Enter abrir · F2 próximo tema · Esc fechar">↑↓ select · Enter open · F2 next theme · Esc close</div>
+<div class="modal" id="palette-modal" role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="pal-box">
+    <input type="search" id="palette-input" class="pal-in" data-ph-en="Jump to a section, material or lk.* module…" data-ph-pt="Ir para uma seção, material ou módulo lk.*…" placeholder="Jump to a section, material or lk.* module…">
+    <div class="pal-list" id="palette-list"></div>
+    <div class="pal-foot" data-en="↑↓ navigate · Enter open · F2 next material · Esc close" data-pt="↑↓ navegar · Enter abrir · F2 próximo material · Esc fechar">↑↓ navigate · Enter open · F2 next material · Esc close</div>
   </div>
 </div>
 
