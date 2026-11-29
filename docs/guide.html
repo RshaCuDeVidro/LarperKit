@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-theme="noite">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide — LarperKit</title>
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<div class="fx-layer" aria-hidden="true"></div>
+
+<header class="topnav">
+  <a class="brand" href="index.html"><span class="brand-mark">lk</span><span>LarperKit</span><small>v0.3.0</small></a>
+  <nav class="nav" aria-label="Main">
+    <a href="index.html#playground" data-en="Playground" data-pt="Playground">Playground</a>
+    <a href="index.html#gallery" data-en="Gallery" data-pt="Vitrine">Gallery</a>
+    <a href="index.html#modules" data-en="Modules" data-pt="Módulos">Modules</a>
+    <a href="guide.html" class="active" data-en="Guide" data-pt="Guia">Guide</a>
+    <a href="api.html" data-en="API" data-pt="API">API</a>
+  </nav>
+  <span class="nav-spacer"></span>
+  <div class="nav-actions">
+    <button type="button" class="nav-pill" data-open-palette><kbd>Ctrl+K</kbd></button>
+    <button type="button" class="nav-pill" data-lang-toggle>PT</button>
+    <a class="nav-pill" href="https://github.com/RshaCuDeVidro/LarperKit" target="_blank" rel="noopener">GitHub</a>
+    <button type="button" class="nav-burger" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h12"/></svg></button>
+  </div>
+</header>
+
+<main class="doc-wrap">
+  <span class="tag"><b>guide</b> <i>version="0.3.0" {</i></span>
+  <h1 data-en="LarperKit Guide" data-pt="Guia do LarperKit">LarperKit Guide</h1>
+  <p data-en="Two rules shape every module in LarperKit: <strong>sleep at 0% CPU when idle</strong> (blocking on <code>SDL_WaitEvent</code>) and <strong>drive visuals from schema-validated KDL themes</strong>." data-pt="Duas regras moldam cada módulo do LarperKit: <strong>dormir em 0% de CPU parado</strong> (esperando em <code>SDL_WaitEvent</code>) e <strong>guiar o visual por temas KDL validados por esquema</strong>.">
+    Two rules shape every module in LarperKit: <strong>sleep at 0% CPU when idle</strong> (blocking on <code>SDL_WaitEvent</code>) and <strong>drive visuals from schema-validated KDL themes</strong>.
+  </p>
+
+  <h2 data-en="1. Minimal App" data-pt="1. App mínimo">1. Minimal App</h2>
+  <div class="codebox">
+    <div class="codebox-bar"><span>src/main.zig</span></div>
+    <pre><code>const std = @import("std");
+const lk = @import("larperkit");
+const d = lk.draw;
+const comp = lk.components;
+
+const State = struct {
+    enabled: bool = true,
+    volume: f32 = 0.7,
+    toasts: lk.toast.State = .{},
+};
+
+pub fn main(init: std.process.Init) !void {
+    lk.app.name = "MyApp";
+    comp.register();
+
+    var th = try lk.theme.load(init.gpa, "colors { bg \"#0d1117\" accent \"#8b7bff\" }\nlayout { aurora; spacer }", null, null);
+    defer th.deinit();
+
+    var st: State = .{};
+    try lk.window.run(.{ .title = "MyApp", .theme = &th }, &st, draw);
+}
+
+fn draw(st: *State, ctx: *d.Ctx) void {
+    d.rect(ctx.dl, ctx.win, ctx.col(.bg), 0);
+    var p: comp.Page = .{ .ctx = ctx, .dl = ctx.dl, .x = 40, .y = 32, .w = 420, .scope = lk.id("main", 0) };
+    p.title("Settings");
+    p.toggle("Notifications", "Show desktop alerts.", &st.enabled);
+    p.slider("Volume", &st.volume, 0, 1, "{d:.0}%", 100);
+    if (p.button("Save", false)) st.toasts.push(ctx.now_ms, .success, "Saved!");
+    lk.toast.draw(&st.toasts, ctx);
+}</code></pre>
+  </div>
+
+  <h2 data-en="2. Idle-First Motion & 3D Flip" data-pt="2. Animações Ociosas & Giro 3D">2. Idle-First Motion & 3D Flip</h2>
+  <p data-en="Every animation helper checks <code>lk.anim.instant</code> (reduced motion) and stops requesting frames the moment it settles." data-pt="Toda primitiva de animação respeita <code>lk.anim.instant</code> (reduzir movimento) e para de pedir quadros assim que estabiliza.">
+    Every animation helper checks <code>lk.anim.instant</code> (reduced motion) and stops requesting frames the moment it settles.
+  </p>
+  <div class="codebox">
+    <div class="codebox-bar"><span>3D perspective card flip</span></div>
+    <pre><code>// Inside your draw function:
+if (card_hit.clicked) card.flip(ctx.now_ms);
+const start = dl.*.VtxBuffer.Size;
+if (card.showingBack(ctx.now_ms)) drawBack(ctx, dl, r) else drawFront(ctx, dl, r);
+card.apply(dl, start, r, ctx.now_ms); // pure vertex perspective transform</code></pre>
+  </div>
+
+  <h2 data-en="3. Force-Directed Graph" data-pt="3. Grafo de Forças">3. Force-Directed Graph</h2>
+  <p data-en="<code>lk.graph_sim</code> handles physics (mass repulsion, collision, custom per-edge spring lengths, sunflower-spiral orphan ring) and sleeps when <code>alpha &lt; alpha_stop</code>. <code>lk.graph.draw</code> adds adaptive grid, anchored wheel zoom, node drag, neighbor highlighting and non-overlapping pill labels." data-pt="<code>lk.graph_sim</code> faz a física (repulsão por massa, colisão, molas por aresta, órfãos em espiral de girassol) e dorme quando <code>alpha &lt; alpha_stop</code>. <code>lk.graph.draw</code> adiciona grade adaptativa, zoom ancorado, arrasto, destaque de vizinhos e rótulos sem encavalar.">
+    <code>lk.graph_sim</code> handles physics and sleeps when settled. <code>lk.graph.draw</code> adds adaptive grid, anchored wheel zoom, node drag, neighbor highlighting and non-overlapping pill labels.
+  </p>
+  <div class="codebox">
+    <div class="codebox-bar"><span>Force graph setup & draw</span></div>
+    <pre><code>var g: lk.graph.State = .{};
+defer g.deinit(gpa);
+const hub = try g.sim.addNode(gpa, .{ .key = 1, .pinned = true, .radius_scale = 1.5 });
+const peer = try g.sim.addNode(gpa, .{ .key = 2 });
+try g.sim.addEdge(gpa, hub, peer, 60);
+g.sim.seedSpiral(28);
+
+const res = lk.graph.draw(&g, ctx, lk.id("net", 0), area, .{ .curved_edges = true });
+if (res.clicked) |idx| openNode(idx);</code></pre>
+  </div>
+
+  <h2 data-en="4. QR Codes, Audio FFT & System Tray" data-pt="4. QR Code, Áudio FFT & Bandeja do Sistema">4. QR Codes, Audio FFT & System Tray</h2>
+  <div class="codebox">
+    <div class="codebox-bar"><span>QR Code + Tray</span></div>
+    <pre><code>// Zero-allocator ISO/IEC 18004 QR Code
+const q = try lk.qr.encode("https://github.com/RshaCuDeVidro/LarperKit");
+lk.draw.qr(ctx.dl, &q, rect, d.Rgba.black, d.Rgba.white, 8);
+
+// Cross-platform SDL3 System Tray
+var tray = lk.tray.Tray.create(.{
+    .tooltip = "MyApp",
+    .icon_png = @embedFile("icon.png"),
+    .items = &.{ .{ .label = "Open", .on_click = onOpen }, .{ .separator = true }, .{ .label = "Quit", .on_click = onQuit } },
+});
+defer if (tray) |*t| t.destroy();</code></pre>
+  </div>
+
+  <h2 data-en="5. Headless Tests & QA Marks" data-pt="5. Testes sem Janela & Marcas de QA">5. Headless Tests & QA Marks</h2>
+  <ul>
+    <li><code>zig build test</code> — <span data-en="Pure Zig unit tests with zero SDL or ImGui." data-pt="Testes puros em Zig sem SDL nem ImGui.">Pure Zig unit tests with zero SDL or ImGui.</span></li>
+    <li><code>zig build test-ui</code> — <span data-en="Headless Dear ImGui frames asserting click behavior, QA marks and 0-frame idle sleep." data-pt="Quadros reais do ImGui em memória validando cliques, marcas de QA e sono ocioso.">Headless Dear ImGui frames asserting click behavior, QA marks and 0-frame idle sleep.</span></li>
+    <li><code>zig build check</code> — <span data-en="Compiles every public declaration across the toolkit (Linux & Windows)." data-pt="Compila todas as declarações públicas do kit (Linux e Windows).">Compiles every public declaration across the toolkit (Linux & Windows).</span></li>
+  </ul>
+  <span class="close">}</span>
+</main>
+
+<div class="statusbar">
+  <span class="sb-prog"></span><span class="sb-dot"></span><span>larperkit · guide</span>
+  <button type="button" class="sb-btn" data-next-theme><span data-en="theme:" data-pt="tema:">theme:</span> <b data-theme-name>Noite</b> <span class="sb-hide-sm">(<kbd>F2</kbd>)</span></button>
+  <span class="sb-spacer"></span>
+  <button type="button" class="sb-btn sb-hide-sm" data-open-palette><kbd>Ctrl+K</kbd></button>
+  <span class="sb-pos">0%</span><span class="sb-clock">--:--</span>
+</div>
+
+<div class="modal-bg" id="palette-modal" role="dialog" aria-modal="true">
+  <div class="palette-box">
+    <input type="search" id="palette-input" class="palette-in" data-ph-en="Type a command, theme or section…" data-ph-pt="Digite um comando, tema ou seção…" placeholder="Type a command, theme or section…">
+    <div class="palette-list" id="palette-list"></div>
+  </div>
+</div>
+
+<script src="assets/site.js" defer></script>
+</body>
+</html>
