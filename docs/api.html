@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="noite">
+<html lang="en" data-theme="neon">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,8 +13,8 @@
   <a class="brand" href="index.html"><span class="brand-mark">lk</span><span>LarperKit</span><small>v0.3.0</small></a>
   <nav class="nav" aria-label="Main">
     <a href="index.html#playground" data-en="Playground" data-pt="Playground">Playground</a>
-    <a href="index.html#gallery" data-en="Gallery" data-pt="Vitrine">Gallery</a>
-    <a href="index.html#modules" data-en="Modules" data-pt="Módulos">Modules</a>
+    <a href="index.html#tour" data-en="Tour" data-pt="Recursos">Tour</a>
+    <a href="index.html#gallery" data-en="Themes" data-pt="Temas">Themes</a>
     <a href="guide.html" data-en="Guide" data-pt="Guia">Guide</a>
     <a href="api.html" class="active" data-en="API" data-pt="API">API</a>
   </nav>
@@ -27,55 +27,69 @@
   </div>
 </header>
 
-<main class="doc-wrap">
-  <span class="tag"><b>api</b> <i>root="src/larperkit.zig" {</i></span>
-  <h1 data-en="API Reference" data-pt="Referência da API">API Reference</h1>
-  <p data-en="Every public module exported by <code>@import(&quot;larperkit&quot;)</code>. Filter interactively or jump straight to the source on GitHub." data-pt="Todos os módulos públicos exportados por <code>@import(&quot;larperkit&quot;)</code>. Filtre ao vivo ou abra o código direto no GitHub.">
-    Every public module exported by <code>@import("larperkit")</code>. Filter interactively or jump straight to the source on GitHub.
-  </p>
+<div class="guide-layout">
+  <aside class="side">
+    <p data-en="Documentation" data-pt="Documentação">Documentation</p>
+    <a href="guide.html" data-en="Getting Started" data-pt="Primeiros Passos">Getting Started</a>
+    <a href="api.html" class="on" data-en="API Reference" data-pt="Referência da API">API Reference</a>
+    <a href="index.html#playground" data-en="Live Playground" data-pt="Playground">Live Playground</a>
+    <a href="index.html#gallery" data-en="Theme Gallery" data-pt="Galeria de Temas">Theme Gallery</a>
+  </aside>
 
-  <div class="mod-controls">
-    <input type="search" class="mod-search" data-mod-search data-ph-en="Search API modules (graph, motion, qr, tray, theme…)" data-ph-pt="Buscar módulos da API (graph, motion, qr, tray, theme…)" placeholder="Search API modules (graph, motion, qr, tray, theme…)">
-    <div class="mod-filters">
-      <button type="button" class="mod-chip active" data-mod-cat="all" data-en="All" data-pt="Todos">All</button>
-      <button type="button" class="mod-chip" data-mod-cat="motion" data-en="Motion & Graph" data-pt="Animação & Grafo">Motion & Graph</button>
-      <button type="button" class="mod-chip" data-mod-cat="widgets" data-en="Widgets" data-pt="Widgets">Widgets</button>
-      <button type="button" class="mod-chip" data-mod-cat="theme" data-en="Themes & i18n" data-pt="Temas & i18n">Themes & i18n</button>
-      <button type="button" class="mod-chip" data-mod-cat="core" data-en="Pure Core" data-pt="Núcleo Puro">Pure Core</button>
-      <button type="button" class="mod-chip" data-mod-cat="platform" data-en="Platform" data-pt="Plataforma">Platform</button>
+  <main class="prose" style="max-width:none">
+    <span class="tag"><b>api</b> <i>root="src/larperkit.zig" {</i></span>
+    <h1 data-en="API Reference" data-pt="Referência da API">API Reference</h1>
+    <p data-en="Every public module exported by <code>@import(&quot;larperkit&quot;)</code>. Search live or jump straight to the source on GitHub." data-pt="Todos os módulos públicos exportados por <code>@import(&quot;larperkit&quot;)</code>. Busque ao vivo ou abra o código direto no GitHub.">Every public module exported by <code>@import("larperkit")</code>.</p>
+
+    <div class="mod-controls">
+      <input type="search" class="mod-search" data-mod-search data-ph-en="Search API modules (graph, motion, qr, tray, theme…)" data-ph-pt="Buscar módulos da API (graph, motion, qr, tray, theme…)" placeholder="Search API modules (graph, motion, qr, tray, theme…)">
+      <div class="mod-filters">
+        <button type="button" class="mod-chip active" data-mod-cat="all" data-en="All" data-pt="Todos">All</button>
+        <button type="button" class="mod-chip" data-mod-cat="motion" data-en="Motion & Graph" data-pt="Animação & Grafo">Motion &amp; Graph</button>
+        <button type="button" class="mod-chip" data-mod-cat="widgets" data-en="Widgets" data-pt="Widgets">Widgets</button>
+        <button type="button" class="mod-chip" data-mod-cat="theme" data-en="Themes & i18n" data-pt="Temas & i18n">Themes &amp; i18n</button>
+        <button type="button" class="mod-chip" data-mod-cat="core" data-en="Pure Core" data-pt="Núcleo Puro">Pure Core</button>
+        <button type="button" class="mod-chip" data-mod-cat="platform" data-en="Platform" data-pt="Plataforma">Platform</button>
+      </div>
     </div>
-  </div>
-  <div class="mod-grid" data-mod-grid></div>
+    <div class="mod-grid" data-mod-grid></div>
 
-  <h2 data-en="Key Primitives Quick Sheet" data-pt="Resumo das Primitivas Principais">Key Primitives Quick Sheet</h2>
-  <table class="doc-table">
-    <thead><tr><th>Module</th><th data-en="Main Symbols" data-pt="Principais Símbolos">Main Symbols</th></tr></thead>
-    <tbody>
-      <tr><td><code>lk.draw</code></td><td><code>rect</code>, <code>border</code>, <code>circle</code>, <code>ring</code>, <code>line</code>, <code>dashedLine</code>, <code>bezier</code>, <code>arrowHead</code>, <code>shade</code>, <code>glow</code>, <code>softGlow</code>, <code>flip3d</code>, <code>qr</code>, <code>transformVertsXY</code>, <code>Scroll</code></td></tr>
-      <tr><td><code>lk.motion</code></td><td><code>Spring</code>, <code>FlipCard</code>, <code>stagger</code>, <code>enterItem</code>, <code>enterPopup</code>, <code>spinner</code>, <code>typingDots</code>, <code>skeleton</code>, <code>skeletonCard</code>, <code>sparkline</code>, <code>waveformBars</code>, <code>Sheet</code>, <code>slidingTabs</code></td></tr>
-      <tr><td><code>lk.graph</code></td><td><code>State</code>, <code>Opts</code>, <code>NodeStyle</code>, <code>EdgeStyle</code>, <code>Result</code>, <code>draw</code> (backed by <code>lk.graph_sim.Sim</code> &amp; <code>lk.camera.Camera</code>)</td></tr>
-      <tr><td><code>lk.components</code></td><td><code>button</code>, <code>toggle</code>, <code>slider</code>, <code>segmented</code>, <code>pill</code>, <code>avatar</code>, <code>statusDot</code>, <code>textField</code>, <code>Page</code>, <code>register</code></td></tr>
-      <tr><td><code>lk.tray</code></td><td><code>Tray.create</code>, <code>setIconPng</code>, <code>setTooltip</code>, <code>setLabel</code>, <code>setChecked</code>, <code>CloseGuard</code>, <code>proto</code></td></tr>
-      <tr><td><code>lk.qr</code></td><td><code>encode(text)</code> → <code>Qr</code> (<code>size</code>, <code>get(x, y)</code>) — ISO/IEC 18004 v1–10 level M</td></tr>
-      <tr><td><code>lk.audio_bands</code></td><td><code>fft(re, im)</code>, <code>limites(rate)</code>, <code>calcular(samples, rate, out)</code>, <code>suavizar(cur, target, dt)</code></td></tr>
-      <tr><td><code>lk.waveform</code></td><td><code>Acumulador</code>, <code>reduzir</code>, <code>msNoPonto</code>, <code>fracao</code>, <code>tempo</code>, <code>proximaMudanca</code></td></tr>
-    </tbody>
-  </table>
-  <span class="close">}</span>
-</main>
+    <h2 id="quick-sheet" data-en="Key Primitives Quick Sheet" data-pt="Resumo das Primitivas Principais">Key Primitives Quick Sheet</h2>
+    <table class="doc-table">
+      <thead><tr><th>Module</th><th data-en="Main Symbols" data-pt="Principais Símbolos">Main Symbols</th></tr></thead>
+      <tbody>
+        <tr><td><code>lk.draw</code></td><td><code>rect</code>, <code>border</code>, <code>circle</code>, <code>ring</code>, <code>line</code>, <code>dashedLine</code>, <code>bezier</code>, <code>arrowHead</code>, <code>shade</code>, <code>glow</code>, <code>softGlow</code>, <code>flip3d</code>, <code>qr</code>, <code>transformVertsXY</code>, <code>Scroll</code></td></tr>
+        <tr><td><code>lk.motion</code></td><td><code>Spring</code>, <code>FlipCard</code>, <code>stagger</code>, <code>enterItem</code>, <code>enterPopup</code>, <code>spinner</code>, <code>typingDots</code>, <code>skeleton</code>, <code>skeletonCard</code>, <code>sparkline</code>, <code>waveformBars</code>, <code>Sheet</code>, <code>slidingTabs</code></td></tr>
+        <tr><td><code>lk.graph</code></td><td><code>State</code>, <code>Opts</code>, <code>NodeStyle</code>, <code>EdgeStyle</code>, <code>Result</code>, <code>draw</code> (backed by <code>lk.graph_sim.Sim</code> &amp; <code>lk.camera.Camera</code>)</td></tr>
+        <tr><td><code>lk.components</code></td><td><code>button</code>, <code>toggle</code>, <code>slider</code>, <code>segmented</code>, <code>pill</code>, <code>avatar</code>, <code>statusDot</code>, <code>textField</code>, <code>Page</code>, <code>register</code></td></tr>
+        <tr><td><code>lk.tray</code></td><td><code>Tray.create</code>, <code>setIconPng</code>, <code>setTooltip</code>, <code>setLabel</code>, <code>setChecked</code>, <code>CloseGuard</code>, <code>proto</code></td></tr>
+        <tr><td><code>lk.qr</code></td><td><code>encode(text)</code> → <code>Qr</code> (<code>size</code>, <code>get(x, y)</code>) — ISO/IEC 18004 v1–10 level M</td></tr>
+        <tr><td><code>lk.audio_bands</code></td><td><code>fft(re, im)</code>, <code>limites(rate)</code>, <code>calcular(samples, rate, out)</code>, <code>suavizar(cur, target, dt)</code></td></tr>
+        <tr><td><code>lk.waveform</code></td><td><code>Acumulador</code>, <code>reduzir</code>, <code>msNoPonto</code>, <code>fracao</code>, <code>tempo</code>, <code>proximaMudanca</code></td></tr>
+      </tbody>
+    </table>
+    <span class="close">}</span>
+  </main>
+
+  <aside class="toc">
+    <p data-en="On this page" data-pt="Nesta página">On this page</p>
+    <a href="#quick-sheet" data-en="Quick Sheet" data-pt="Resumo Rápido">Quick Sheet</a>
+  </aside>
+</div>
 
 <div class="statusbar">
   <span class="sb-prog"></span><span class="sb-dot"></span><span>larperkit · api</span>
-  <button type="button" class="sb-btn" data-next-theme><span data-en="theme:" data-pt="tema:">theme:</span> <b data-theme-name>Noite</b> <span class="sb-hide-sm">(<kbd>F2</kbd>)</span></button>
+  <button type="button" class="sb-btn" data-next-theme><span data-en="theme:" data-pt="tema:">theme:</span> <b data-theme-name>Neon</b> <span class="sb-hide-sm">(<kbd>F2</kbd>)</span></button>
   <span class="sb-spacer"></span>
   <button type="button" class="sb-btn sb-hide-sm" data-open-palette><kbd>Ctrl+K</kbd></button>
-  <span class="sb-pos">0%</span><span class="sb-clock">--:--</span>
+  <span class="sb-pos">top</span><span class="sb-clock">--:--</span>
 </div>
 
 <div class="modal-bg" id="palette-modal" role="dialog" aria-modal="true">
   <div class="palette-box">
-    <input type="search" id="palette-input" class="palette-in" data-ph-en="Type a command, theme or section…" data-ph-pt="Digite um comando, tema ou seção…" placeholder="Type a command, theme or section…">
+    <input type="search" id="palette-input" class="palette-in" data-ph-en="Jump to a section, theme or module…" data-ph-pt="Vá para uma seção, tema ou módulo…" placeholder="Jump to a section, theme or module…">
     <div class="palette-list" id="palette-list"></div>
+    <div class="palette-foot" data-en="↑↓ select · Enter open · F2 next theme · Esc close" data-pt="↑↓ escolher · Enter abrir · F2 próximo tema · Esc fechar">↑↓ select · Enter open · F2 next theme · Esc close</div>
   </div>
 </div>
 
