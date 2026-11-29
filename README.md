@@ -6,14 +6,14 @@
 
 Zig 0.17 · SDL3 · Dear ImGui · KDL · Lua 5.4
 
-**English** · [Português](README.pt-BR.md)
+**English** · [Português](README.pt-BR.md) · [Guide](docs/GUIDE.md) · [API Reference](docs/API.md)
 
 </div>
 
 > [!NOTE]
-> Early days. The theme engine, translations, drawing and the first components are here and tested; plugins and fonts come next, and neither [larperCord](https://github.com/RshaCuDeVidro/larperCord) nor larperNotes uses the kit yet (see [Roadmap](#roadmap)). This is a kit for my own programs, so the API changes whenever one of them needs it to.
+> Early days. The theme engine, translations, drawing, force-directed graph, motion primitives, audio/QR/tray utilities and core components are here and tested; plugins and fonts come next (see [Roadmap](#roadmap)). This is a kit for my own programs, so the API changes whenever one of them needs it to.
 
-![The settings page in motion: a switch, a slider and three themes](docs/images/demo-en.gif)
+![Force-directed graph, 3D card flip, live FFT spectrum, confetti and live KDL theme switching](docs/images/demo-en.gif)
 
 ## Why
 
@@ -28,7 +28,7 @@ LarperKit keeps that base in one place. An app imports it and gets themes, compo
 Add the kit to your `build.zig.zon` (pin a tag; see [CHANGELOG.md](CHANGELOG.md)):
 
 ```sh
-zig fetch --save git+https://github.com/RshaCuDeVidro/LarperKit#v0.2.0
+zig fetch --save git+https://github.com/RshaCuDeVidro/LarperKit#v0.3.0
 ```
 
 Then, in `build.zig`, import the module. It brings Dear ImGui, the SDL3 backends and SDL3
@@ -72,18 +72,20 @@ fn draw(s: *State, ctx: *lk.draw.Ctx) void {
 
 ## Examples
 
-Drawn by the gallery ([`examples/vitrine`](examples/vitrine/main.zig)) without opening a window. More in **[EXAMPLES.md](EXAMPLES.md)**.
+Drawn by the gallery ([`examples/vitrine`](examples/vitrine/main.zig)) without opening a window. More in **[EXAMPLES.md](EXAMPLES.md)** · **[Guide](docs/GUIDE.md)** · **[API Reference](docs/API.md)**.
 
 | | |
 | --- | --- |
+| ![Interactive force-directed graph, sparkline, waveform and QR code](docs/images/graph-en.png) | ![3D perspective card flip, live FFT spectrum, skeletons, avatars and context menu](docs/images/motion-en.png) |
 | ![A workspace with tabs, syntax highlighting, command palette and toast](docs/images/workspace-en.png) | ![A theme studio with HSV color picker and harmonious palette generator](docs/images/studio-en.png) |
 | ![A real-time dashboard](docs/images/dashboard-en.png) | ![A settings page](docs/images/settings-en.png) |
 | ![Four themes, one code](docs/images/themes-en.png) | ![Parts with states](docs/images/parts-en.png) |
 
 ## What goes in
 
-- **Themes.** KDL theme files described by one schema. That schema checks a theme on load (warnings with line and column, and suggestions for typos) and powers `--theme-check` (`lk.theme_cli`) and a language server for editors (`lk.theme_lsp`). Themes get `extends` and `vars`, parts with states (`part "button:hover"`), vector shapes, procedural backgrounds, local wallpaper (`lk.wallpaper`), and a harmonious palette generator (`lk.theme_editor`). Each app registers its own components in the schema.
-- **Components.** Button, toggle, slider, segmented control, form page (`Page`), animated tab bar (`lk.tabs`), command palette (`lk.palette`) with fuzzy matching (`lk.fuzzy`), hand-drawn HSV color picker (`lk.color_picker`), spring toasts with confetti (`lk.toast`), modal dialogs (`lk.dialog`: confirm/prompt/choose), split-pane resize handles (`lk.resize`), syntax highlighter (`lk.syntax`), smooth scroll, tooltip, async image cache (`lk.images`), and subtle synthesized UI sounds (`lk.sound` / `lk.synth`).
+- **Themes.** KDL theme files described by one schema. That schema checks a theme on load (warnings with line and column, and suggestions for typos) and powers `--theme-check` (`lk.theme_cli`) and a language server for editors (`lk.theme_lsp`). Themes get `extends` and `vars`, parts with states (`part "button:hover"`), vector shapes, 10 procedural backdrops, local wallpaper (`lk.wallpaper`), and a harmonious palette generator (`lk.theme_editor`). Each app registers its own components in the schema.
+- **Components & Overlays.** Button, toggle, slider, segmented control, sliding tabs, text field, avatar with status dot, badge pills, form page (`Page`), animated tab bar (`lk.tabs`), command palette (`lk.palette`) with fuzzy matching (`lk.fuzzy`), floating dropdown (`lk.dropdown`), animated right-click context menu (`lk.menu`), slide-up bottom sheet (`lk.motion.Sheet`), hand-drawn HSV color picker (`lk.color_picker`), spring toasts with confetti (`lk.toast`), modal dialogs (`lk.dialog`: confirm/prompt/choose), split-pane resize handles (`lk.resize`), syntax highlighter (`lk.syntax`), smooth scroll, tooltip, async image cache (`lk.images`), and system tray (`lk.tray`).
+- **Force Graph, Camera & Motion.** Unified ForceAtlas2-style graph simulation (`lk.graph_sim`) and interactive widget (`lk.graph`), infinite 2D pan/zoom camera (`lk.camera`), 3D perspective card flip (`lk.motion.FlipCard` / `lk.draw.flip3d`), damped spring (`lk.motion.Spring`), stagger/popup transitions, vertex shading & neon glow, sparklines, spinners, typing dots, pulsing skeleton loaders, zero-allocator ISO 18004 QR codes (`lk.qr`), and audio waveform/FFT spectrum analysis (`lk.waveform`, `lk.audio_bands`, `lk.synth`, `lk.sound`).
   - Each one takes its look from the theme, follows the single UI scale factor and works right to left.
   - Each one gets its id from a name (`id("save", i)`) instead of a hand-picked number, in the style of [WooferSoundPad](https://github.com/RshaCuDeVidro/WooferSoundPad).
   - Each one reports itself to the Inspector and leaves a mark for the visual tests, so a new screen is testable from day one.

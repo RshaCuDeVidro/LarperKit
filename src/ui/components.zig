@@ -532,3 +532,118 @@ pub const Page = struct {
 const buttonAt = button;
 const sliderTrack = slider;
 const segmentedRow = segmented;
+
+// --- Pílula / Badge ---------------------------------------------------------------------
+
+/// Largura da pílula desenhada por `pill`.
+pub fn pillWidth(ctx: *const d.Ctx, text: []const u8, dot: bool) f32 {
+    return d.width(ctx.ui.get(.semibold), 11.5, text) + (if (dot) @as(f32, 30) else 20);
+}
+
+/// Pílula colorida com ponto de status opcional à esquerda (de `larperRadmin/src/gui/pecas.zig`).
+/// Devolve a largura ocupada.
+pub fn pill(ctx: *const d.Ctx, dl: *c.ImDrawList, x: f32, y: f32, color: d.Rgba, text: []const u8, dot: bool) f32 {
+    const w = pillWidth(ctx, text, dot);
+    const r: d.Rect = .{ .x = x, .y = y, .w = w, .h = 22 };
+    d.rect(dl, r, color.alpha(0.14), 11);
+    var tx = x + 10;
+    if (dot) {
+        d.circle(dl, x + 13, y + 11, 3.2, color);
+        tx = x + 22;
+    }
+    d.text(dl, ctx.ui.get(.semibold), 11.5, tx, d.centerY(r, 11.5), color, text);
+    return w;
+}
+
+// --- Avatar e ponto de status -----------------------------------------------------------
+
+/// Cor determinística de cargo do tema para um nome (`th.roles`).
+pub fn roleColor(ctx: *const d.Ctx, name: []const u8) d.Rgba {
+    return ctx.th.role(@intCast(std.hash.Wyhash.hash(7, name) % ctx.th.roles.len));
+}
+
+/// Avatar circular com iniciais em destaque na cor do tema (de `larperRadmin/src/gui/pecas.zig`).
+pub fn avatar(ctx: *const d.Ctx, dl: *c.ImDrawList, cx: f32, cy: f32, rad: f32, name: []const u8, muted: bool) void {
+    const color = if (muted) ctx.col(.faint) else roleColor(ctx, name);
+    d.circle(dl, cx, cy, rad, color.alpha(0.18));
+    var buf: [2]u8 = undefined;
+    const ini = initials(&buf, name);
+    const fs = rad * 0.78;
+    const box: d.Rect = .{ .x = cx - rad, .y = cy - rad, .w = 2 * rad, .h = 2 * rad };
+    const tw = d.width(ctx.ui.get(.bold), fs, ini);
+    d.text(dl, ctx.ui.get(.bold), fs, cx - tw / 2, d.centerY(box, fs), color.mix(ctx.col(.text), 0.2), ini);
+}
+
+fn initials(buf: *[2]u8, name: []const u8) []const u8 {
+    if (name.len == 0) return "?";
+    buf[0] = std.ascii.toUpper(name[0]);
+    if (std.mem.indexOfAny(u8, name, "-_ ")) |i| if (i + 1 < name.len) {
+        buf[1] = std.ascii.toUpper(name[i + 1]);
+        return buf[0..2];
+    };
+    return buf[0..1];
+}
+
+/// Bolinha de status no canto de um avatar, recortada por um anel da cor de fundo.
+pub fn statusDot(dl: *c.ImDrawList, cx: f32, cy: f32, rad: f32, color: d.Rgba, bg: d.Rgba) void {
+    d.circle(dl, cx, cy, rad + 2.5, bg);
+    d.circle(dl, cx, cy, rad, color);
+}
+
+// --- Campo de texto estilizado ----------------------------------------------------------
+
+pub const TextFieldOpts = struct {
+    hint: []const u8 = "",
+    /// Prefixo curto desenhado à esquerda (ex.: ">", "#", ícone de busca).
+    prefix: []const u8 = "",
+    password: bool = false,
+    focus: bool = false,
+    /// Marca do QA (`null` usa `"field:<hint>"`, `""` não marca).
+    mark: ?[]const u8 = null,
+};
+
+/// Campo de texto sem moldura nativa do ImGui dentro do cartão do tema, com borda que
+/// acende suavemente no foco (de `larperRadmin/src/gui/pecas.zig`). Devolve `true` se
+/// Enter foi pressionado.
+pub fn textField(ctx: *d.Ctx, dl: *c.ImDrawList, id: usize, r: d.Rect, buf: []u8, opts: TextFieldOpts) bool {
+    if (opts.mark) |m| {
+        if (m.len > 0) qa.mark(r, "{s}", .{m});
+    } else if (opts.hint.len > 0) qa.mark(r, "field:{s}", .{opts.hint});
+
+    const rad = @max(ctx.th.radius, 6);
+    d.rect(dl, r, ctx.col(.elevated), rad);
+
+    var left_pad: f32 = 12;
+    if (opts.prefix.len > 0) {
+        const pf = ctx.ui.get(.semibold);
+        d.text(dl, pf, 13, r.x + 12, d.centerY(r, 13), ctx.col(.faint), opts.prefix);
+        left_pad = 12 + d.width(pf, 13, opts.prefix) + 8;
+    }
+
+    var hint_z: [96]u8 = undefined;
+    const hint = std.fmt.bufPrintSentinel(&hint_z, "{s}", .{opts.hint[0..@min(opts.hint.len, hint_z.len - 1)]}, 0) catch "";
+    var id_z: [32]u8 = undefined;
+    const imgui_id = std.fmt.bufPrintSentinel(&id_z, "##tf_{x}", .{id}, 0) catch "##tf";
+
+    c.ImGui_SetCursorScreenPos(d.v(r.x + left_pad, r.y + (r.h - 22) / 2));
+    c.ImGui_PushFontFloat(ctx.ui.get(.regular), 13.5);
+    c.ImGui_PushStyleColor(c.ImGuiCol_FrameBg, 0);
+    c.ImGui_PushStyleColor(c.ImGuiCol_FrameBgHovered, 0);
+    c.ImGui_PushStyleColor(c.ImGuiCol_FrameBgActive, 0);
+    c.ImGui_PushStyleColor(c.ImGuiCol_Text, ctx.col(.text).u());
+    c.ImGui_PushStyleColor(c.ImGuiCol_TextDisabled, ctx.col(.faint).u());
+    c.ImGui_PushStyleColor(c.ImGuiCol_TextSelectedBg, ctx.col(.accent).alpha(0.35).u());
+    c.ImGui_PushStyleVarImVec2(c.ImGuiStyleVar_FramePadding, .{ .x = 0, .y = 4 });
+    c.ImGui_SetNextItemWidth(@max(r.w - left_pad - 12, 16));
+    if (opts.focus) c.ImGui_SetKeyboardFocusHere();
+    const flags: c_int = (if (opts.password) c.ImGuiInputTextFlags_Password else 0) | c.ImGuiInputTextFlags_EnterReturnsTrue;
+    const enter = c.ImGui_InputTextWithHint(imgui_id.ptr, hint.ptr, buf.ptr, buf.len, flags);
+    const focused = c.ImGui_IsItemActive();
+    c.ImGui_PopStyleVar();
+    c.ImGui_PopStyleColorEx(6);
+    c.ImGui_PopFont();
+
+    const k = anim.to(anim.id("tf", id), if (focused) 1 else 0, 18);
+    d.border(dl, r, ctx.col(.border).mix(ctx.col(.accent), k * 0.85), rad, if (k > 0.05) 1.5 else 1);
+    return enter;
+}

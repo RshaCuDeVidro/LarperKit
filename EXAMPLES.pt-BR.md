@@ -13,9 +13,21 @@ temas são arquivos KDL comuns, em [`examples/vitrine/temas`](examples/vitrine/t
 
 ## Em movimento
 
-O mouse passa por um botão, liga um interruptor, arrasta um slider e troca entre os quatro temas ao vivo, disparando um aviso com mola a cada troca. Cada mudança anima e para: quando nada se mexe, nada pede quadro.
+Três atos ao vivo num loop só: o grafo de forças estabilizando, destacando vizinhos no hover e trocando para curvas Bézier; o giro 3D em perspectiva com espectro FFT real de 1024 pontos e confete; e a troca ao vivo entre Noite, Papel, Terminal e Neon com toasts de mola. Quando assenta, tudo dorme a 0% de CPU.
 
-![A página de configurações em movimento: interruptor, slider, quatro temas e avisos](docs/images/demo-pt.gif)
+![Grafo de forças, giro 3D, espectro FFT, confete e quatro temas em movimento](docs/images/demo-pt.gif)
+
+## Grafo de forças e mapa de rede
+
+Simulação interativa estilo ForceAtlas2 (`lk.graph` + `lk.graph_sim` + `lk.camera`) com grade adaptativa, zoom ancorado no cursor, arrasto de nós, destaque de vizinhos, pacotes pulsando nas arestas, anel em espiral de girassol para órfãos, sparkline de latência (`lk.motion.sparkline`), barras de waveform (`lk.motion.waveformBars`) e QR Code ISO 18004 (`lk.qr` + `lk.draw.qr`):
+
+![Grafo de forças interativo, sparkline, waveform e QR Code](docs/images/graph-pt.png)
+
+## Animações, giro 3D, FFT de áudio e overlays
+
+Giro 3D em perspectiva (`lk.motion.FlipCard` / `lk.draw.flip3d`) com degradê de vértices (`shade`) e `softGlow`, espectro FFT ao vivo em 24 bandas (`lk.audio_bands`), barra de waveform (`lk.waveform`), spinner e pontinhos de digitação, skeletons pulsantes, sparklines, abas deslizantes, campo de texto, avatares com bolinha de status, pílulas, QR Code e menu de contexto animado (`lk.menu`):
+
+![Giro 3D em perspectiva, espectro FFT ao vivo, skeletons, avatares e menu de contexto](docs/images/motion-pt.png)
 
 ## Um workspace nativo
 

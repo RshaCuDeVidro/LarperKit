@@ -6,14 +6,14 @@
 
 Zig 0.17 · SDL3 · Dear ImGui · KDL · Lua 5.4
 
-[English](README.md) · **Português**
+[English](README.md) · **Português** · [Guia](docs/GUIDE.pt-BR.md) · [Referência da API](docs/API.md)
 
 </div>
 
 > [!NOTE]
-> Bem no começo. O motor de temas, as traduções, o desenho e os primeiros componentes já estão aqui e testados; os plugins e as fontes vêm depois, e nem o [larperCord](https://github.com/RshaCuDeVidro/larperCord) nem o larperNotes usam o kit ainda (veja o [Roteiro](#roteiro)). É um kit para os meus próprios programas, então a API muda sempre que um deles precisar.
+> Bem no começo. O motor de temas, as traduções, o desenho, o grafo de forças, as animações/giro 3D, utilitários de áudio/QR/bandeja e os componentes já estão aqui e testados; os plugins e as fontes vêm depois (veja o [Roteiro](#roteiro)). É um kit para os meus próprios programas, então a API muda sempre que um deles precisar.
 
-![A página de configurações em movimento: um interruptor, um slider e três temas](docs/images/demo-pt.gif)
+![Grafo de forças, giro 3D, espectro FFT ao vivo, confete e troca de temas KDL](docs/images/demo-pt.gif)
 
 ## Por quê
 
@@ -28,7 +28,7 @@ O LarperKit guarda essa base num lugar só. Um app importa o kit e ganha temas, 
 Ponha o kit no `build.zig.zon` (fixe uma tag; veja o [CHANGELOG.md](CHANGELOG.md)):
 
 ```sh
-zig fetch --save git+https://github.com/RshaCuDeVidro/LarperKit#v0.2.0
+zig fetch --save git+https://github.com/RshaCuDeVidro/LarperKit#v0.3.0
 ```
 
 Depois, no `build.zig`, importe o módulo. Ele já traz o Dear ImGui, os backends da SDL3 e a
@@ -72,18 +72,20 @@ por padrão só no Debug).
 
 ## Exemplos
 
-Desenhados pela vitrine ([`examples/vitrine`](examples/vitrine/main.zig)) sem abrir janela. Mais em **[EXAMPLES.pt-BR.md](EXAMPLES.pt-BR.md)**.
+Desenhados pela vitrine ([`examples/vitrine`](examples/vitrine/main.zig)) sem abrir janela. Mais em **[EXAMPLES.pt-BR.md](EXAMPLES.pt-BR.md)** · **[Guia](docs/GUIDE.pt-BR.md)** · **[Referência da API](docs/API.md)**.
 
 | | |
 | --- | --- |
+| ![Grafo de forças interativo, sparkline, waveform e QR Code](docs/images/graph-pt.png) | ![Giro 3D em perspectiva, espectro FFT ao vivo, skeletons, avatares e menu de contexto](docs/images/motion-pt.png) |
 | ![Um workspace com abas, realce de sintaxe, paleta Ctrl+K e aviso](docs/images/workspace-pt.png) | ![Um estúdio de temas com seletor HSV e gerador de paleta](docs/images/studio-pt.png) |
 | ![Um dashboard em tempo real](docs/images/dashboard-pt.png) | ![Uma página de configurações](docs/images/settings-pt.png) |
 | ![Quatro temas, um código](docs/images/themes-pt.png) | ![Partes com estados](docs/images/parts-pt.png) |
 
 ## O que entra
 
-- **Temas.** Arquivos de tema KDL descritos por um esquema só. Esse esquema confere o tema ao carregar (avisos com linha e coluna, e sugestão para erro de digitação) e alimenta o `--theme-check` (`lk.theme_cli`) e um servidor de linguagem para editores (`lk.theme_lsp`). Os temas ganham `extends` e `vars`, partes com estados (`part "button:hover"`), formas vetoriais, fundos procedurais, papel de parede local (`lk.wallpaper`) e gerador de paleta acessível (`lk.theme_editor`). Cada app registra os próprios componentes no esquema.
-- **Componentes.** Botão, interruptor, slider, seletor segmentado, página de formulário (`Page`), faixa de abas animada (`lk.tabs`), paleta de comandos (`lk.palette`) com busca aproximada (`lk.fuzzy`), seletor de cor HSV desenhado à mão (`lk.color_picker`), avisos com mola e confete (`lk.toast`), diálogos modais (`lk.dialog`: confirmar/digitar/escolher), alças de redimensionamento (`lk.resize`), realce de sintaxe (`lk.syntax`), rolagem suave, dica, cache assíncrono de imagens (`lk.images`) e sons sutis sintetizados (`lk.sound` / `lk.synth`).
+- **Temas.** Arquivos de tema KDL descritos por um esquema só. Esse esquema confere o tema ao carregar (avisos com linha e coluna, e sugestão para erro de digitação) e alimenta o `--theme-check` (`lk.theme_cli`) e um servidor de linguagem para editores (`lk.theme_lsp`). Os temas ganham `extends` e `vars`, partes com estados (`part "button:hover"`), formas vetoriais, 10 fundos procedurais, papel de parede local (`lk.wallpaper`) e gerador de paleta acessível (`lk.theme_editor`). Cada app registra os próprios componentes no esquema.
+- **Componentes e Overlays.** Botão, interruptor, slider, seletor segmentado, abas deslizantes, campo de texto, avatar com status, pílulas/badges, página de formulário (`Page`), faixa de abas animada (`lk.tabs`), paleta de comandos (`lk.palette`) com busca aproximada (`lk.fuzzy`), dropdown flutuante (`lk.dropdown`), menu de contexto animado (`lk.menu`), folha deslizante de baixo (`lk.motion.Sheet`), seletor de cor HSV (`lk.color_picker`), avisos com mola e confete (`lk.toast`), diálogos modais (`lk.dialog`), alças de redimensionamento (`lk.resize`), realce de sintaxe (`lk.syntax`), rolagem suave, dica, cache assíncrono de imagens (`lk.images`) e bandeja do sistema (`lk.tray`).
+- **Grafo de Forças, Câmera e Animações.** Simulação de forças estilo ForceAtlas2 (`lk.graph_sim`) e widget interativo (`lk.graph`), câmera 2D infinita (`lk.camera`), giro 3D em perspectiva (`lk.motion.FlipCard` / `lk.draw.flip3d`), mola amortecida (`lk.motion.Spring`), entradas escalonadas e de popup, degradês/brilhos em vértices, sparklines, spinners, pontinhos de digitação, skeletons pulsantes, QR Code ISO 18004 zero-alocador (`lk.qr`) e análise de waveform/espectro FFT (`lk.waveform`, `lk.audio_bands`, `lk.synth`, `lk.sound`).
   - Cada um pega o visual do tema, segue o fator de escala único da interface e funciona da direita para a esquerda.
   - Cada um ganha o identificador a partir de um nome (`id("save", i)`), e não de um número escolhido na mão, no estilo do [WooferSoundPad](https://github.com/RshaCuDeVidro/WooferSoundPad).
   - Cada um se registra no Inspetor e deixa uma marca para os testes visuais, então uma tela nova já nasce testável.

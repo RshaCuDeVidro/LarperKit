@@ -95,6 +95,8 @@ pub fn main(init: std.process.Init) !void {
     var pb: [1024]u8 = undefined;
     const fotos = [_]struct { nome: []const u8, tema: usize, cena: Cena, mouse: [2]f32, setup: ?*const fn (*App) void = null }{
         .{ .nome = "workspace", .tema = noite, .cena = workspace, .mouse = .{ -1000, -1000 }, .setup = setupWorkspace },
+        .{ .nome = "graph", .tema = noite, .cena = cenaGrafo, .mouse = .{ 410, 385 }, .setup = setupGrafo },
+        .{ .nome = "motion", .tema = neon, .cena = cenaMotion, .mouse = .{ -1000, -1000 }, .setup = setupMotion },
         .{ .nome = "studio", .tema = noite, .cena = studio, .mouse = .{ -1000, -1000 }, .setup = setupStudio },
         .{ .nome = "dashboard", .tema = noite, .cena = dashboard, .mouse = .{ -1000, -1000 }, .setup = setupDashboard },
         .{ .nome = "dashboard-terminal", .tema = terminal, .cena = dashboard, .mouse = .{ -1000, -1000 }, .setup = setupDashboard },
@@ -110,7 +112,8 @@ pub fn main(init: std.process.Init) !void {
         app.mouse = f.mouse;
         app.down = false;
         if (f.setup) |sfn| sfn(&app);
-        for (0..36) |_| frame(&app, f.cena, null);
+        const warm: usize = if (std.mem.eql(u8, f.nome, "graph")) 90 else 36;
+        for (0..warm) |_| frame(&app, f.cena, null);
         const path = try std.fmt.bufPrintSentinel(&pb, "{s}/{s}-{s}.png", .{ dir, f.nome, lang }, 0);
         frame(&app, f.cena, path);
         std.log.info("{s}", .{path});
@@ -138,6 +141,87 @@ fn setupStudio(app: *App) void {
 
 fn setupDashboard(app: *App) void {
     Estado.dash_toasts.push(app.now_ms, .success, tr("Relatório exportado (PNG + JSON)", "Report exported (PNG + JSON)"));
+}
+
+const GraphMeta = struct {
+    name: []const u8,
+    sub: []const u8,
+    group: u8, // 0=hub, 1=core/direct, 2=mesh/relay, 3=peer/note, 4=orphan
+};
+
+const graph_nodes = [_]GraphMeta{
+    .{ .name = "gateway-sp", .sub = "10.42.0.1 · 0 ms", .group = 0 },
+    .{ .name = "alpha-node", .sub = "10.42.0.11 · 14 ms", .group = 1 },
+    .{ .name = "bravo-edge", .sub = "10.42.0.14 · 19 ms", .group = 1 },
+    .{ .name = "core-db", .sub = "10.42.0.20 · 11 ms", .group = 1 },
+    .{ .name = "media-sfo", .sub = "10.42.1.4 · 48 ms", .group = 2 },
+    .{ .name = "relay-eu", .sub = "10.42.2.8 · 72 ms", .group = 2 },
+    .{ .name = "worker-01", .sub = "10.42.0.31 · 18 ms", .group = 3 },
+    .{ .name = "worker-02", .sub = "10.42.0.32 · 22 ms", .group = 3 },
+    .{ .name = "worker-03", .sub = "10.42.0.33 · 25 ms", .group = 3 },
+    .{ .name = "cache-rio", .sub = "10.42.0.41 · 16 ms", .group = 1 },
+    .{ .name = "sync-vault", .sub = "10.42.1.9 · 34 ms", .group = 3 },
+    .{ .name = "voice-mux", .sub = "10.42.1.12 · 29 ms", .group = 2 },
+    .{ .name = "cdn-west", .sub = "10.42.2.15 · 64 ms", .group = 2 },
+    .{ .name = "metrics", .sub = "10.42.0.50 · 12 ms", .group = 3 },
+    .{ .name = "auth-kms", .sub = "10.42.0.60 · 15 ms", .group = 1 },
+    .{ .name = "backup-s3", .sub = "10.42.3.1 · 55 ms", .group = 3 },
+    .{ .name = "standby-a", .sub = "10.42.9.1 · idle", .group = 4 },
+    .{ .name = "standby-b", .sub = "10.42.9.2 · idle", .group = 4 },
+    .{ .name = "staging-01", .sub = "10.42.9.3 · idle", .group = 4 },
+    .{ .name = "sandbox-02", .sub = "10.42.9.4 · idle", .group = 4 },
+};
+
+const graph_edges = [_][3]u32{
+    .{ 0, 1, 56 },  .{ 0, 2, 62 },  .{ 0, 3, 52 },  .{ 0, 9, 58 },  .{ 0, 14, 54 },
+    .{ 1, 6, 48 },  .{ 1, 7, 52 },  .{ 1, 13, 55 }, .{ 2, 4, 78 },  .{ 2, 8, 52 },
+    .{ 2, 11, 66 }, .{ 3, 6, 54 },  .{ 3, 10, 60 }, .{ 3, 14, 50 }, .{ 4, 5, 86 },
+    .{ 4, 12, 74 }, .{ 5, 12, 70 }, .{ 5, 15, 80 }, .{ 7, 8, 50 },  .{ 9, 10, 56 },
+    .{ 9, 11, 60 }, .{ 10, 15, 68 }, .{ 13, 14, 52 },
+};
+
+fn buildGraph(app: *App, pre_steps: usize) void {
+    Estado.gr.sim.clear();
+    Estado.gr.cam = .{};
+    Estado.gr.fit = true;
+    Estado.gr.opened_ms = app.now_ms;
+    Estado.gr.drag_node = null;
+    Estado.gr.dim = 0;
+    for (graph_nodes, 0..) |gn, i| {
+        const is_hub = gn.group == 0;
+        _ = Estado.gr.sim.addNode(app.gpa, .{
+            .key = i + 1,
+            .pinned = is_hub,
+            .radius_scale = if (is_hub) 1.55 else if (gn.group == 1) 1.15 else 1.0,
+        }) catch {};
+    }
+    Estado.gr.sim.seedSpiral(28);
+    for (graph_edges) |e| {
+        Estado.gr.sim.addEdge(app.gpa, e[0], e[1], @floatFromInt(e[2])) catch {};
+    }
+    const cfg = Estado.gr.sim.autoForces();
+    for (0..pre_steps) |_| Estado.gr.sim.step(cfg);
+    if (!Estado.gr_qr_ok) {
+        Estado.gr_qr = lk.qr.encode("https://github.com/RshaCuDeVidro/LarperKit") catch return;
+        Estado.gr_qr_ok = true;
+    }
+}
+
+fn setupGrafo(app: *App) void {
+    buildGraph(app, 60);
+}
+
+fn setupMotion(app: *App) void {
+    if (!Estado.gr_qr_ok) {
+        Estado.gr_qr = lk.qr.encode("larperkit://v0.3.0/demo") catch return;
+        Estado.gr_qr_ok = true;
+    }
+    Estado.mot_flip = .{ .flipped = false, .flip_ms = -10_000, .dur_ms = 520 };
+    Estado.mot_flip.flip(app.now_ms + 900); // na foto estática (frame 36 = 1200ms) aparece no meio do giro 3D!
+    Estado.mot_toasts.push(app.now_ms, .success, tr("Giro 3D + FFT + Confete ativos", "3D Flip + FFT + Confetti live"));
+    const cols = [_]d.Rgba{ d.Rgba.hex(0x00f5a0), d.Rgba.hex(0x00d2ff), d.Rgba.hex(0xff3ea5), d.Rgba.hex(0xffb547) };
+    Estado.mot_toasts.confetti(310, 265, &cols, 36, 1.0);
+    Estado.mot_menu_open(app.now_ms);
 }
 
 fn family(io: *c.ImGuiIO, dir: ?[]const u8, files: [5][]const u8) d.Family {
@@ -248,6 +332,27 @@ const Estado = struct {
     var studio_seg: usize = 0;
     var studio_light: bool = false;
     var syn_toks: std.ArrayList(lk.syntax.Token) = .empty;
+    // Estado das cenas novas (grafo + motion).
+    var gr: lk.graph.State = .{};
+    var gr_mode: usize = 0;
+    var gr_tabs: lk.motion.SlidingTabsState = .{};
+    var gr_search: [64]u8 = @splat(0);
+    var gr_qr: lk.qr.Qr = undefined;
+    var gr_qr_ok: bool = false;
+    var gr_menu: lk.menu.ContextMenu = .{};
+    var mot_flip: lk.motion.FlipCard = .{};
+    var mot_toasts: lk.toast.State = .{};
+    var mot_tabs: lk.motion.SlidingTabsState = .{};
+    var mot_tab: usize = 0;
+    var mot_field: [64]u8 = @splat(0);
+    var mot_sheet: lk.motion.Sheet = .{};
+    var mot_bands: [lk.audio_bands.n]f32 = @splat(0);
+    var mot_spring: lk.motion.Spring = .{};
+    var mot_menu: lk.menu.ContextMenu = .{};
+
+    fn mot_menu_open(now_ms: i64) void {
+        mot_menu.open(962, 488, now_ms);
+    }
 
     fn reset() void {
         previas = true;
@@ -266,16 +371,31 @@ const Estado = struct {
         dash_toasts.clear();
         studio_toasts.clear();
         settings_toasts.clear();
+        mot_toasts.clear();
         ws_tabs = .{};
         dash_tabs = .{};
         studio_tabs = .{};
         neon_tabs = .{};
         grade_tabs = @splat(.{});
+        gr_tabs = .{};
+        gr_mode = 0;
+        gr_search = @splat(0);
+        gr_menu = .{};
+        mot_flip = .{};
+        mot_tabs = .{};
+        mot_tab = 0;
+        mot_field = @splat(0);
+        mot_sheet = .{};
+        mot_bands = @splat(0);
+        mot_spring = .{};
+        mot_menu = .{};
+        lk.dropdown.close();
     }
 
     fn deinit(gpa: std.mem.Allocator) void {
         pal.deinit(gpa);
         syn_toks.deinit(gpa);
+        gr.deinit(gpa);
     }
 };
 
@@ -1199,51 +1319,422 @@ fn partes(app: *App, ctx: *d.Ctx) void {
     d.rect(dl, .{ .x = tr_r.x + 12, .y = tr_r.bottom() - 3, .w = (tr_r.w - 24) * 0.72, .h = 2 }, ctx.col(.online).alpha(0.6), 1);
 }
 
-// --- Animação (GIF) ---------------------------------------------------------------------
+// --- Cena 7: Grafo de Forças & Mapa de Rede (lk.graph + lk.camera + lk.qr + sparkline) --
+
+fn graphNodeStyle(_: ?*anyopaque, ctx: *const d.Ctx, index: usize, _: lk.graph.Node) lk.graph.NodeStyle {
+    const gn = graph_nodes[index % graph_nodes.len];
+    const col: d.Rgba = switch (gn.group) {
+        0 => ctx.col(.accent),
+        1 => ctx.col(.online),
+        2 => ctx.col(.idle),
+        3 => ctx.th.role(@intCast(index % ctx.th.roles.len)),
+        else => ctx.col(.faint),
+    };
+    return .{
+        .label = gn.name,
+        .subtitle = gn.sub,
+        .color = col,
+        .accent_ring = gn.group == 0,
+        .accent_ring_color = ctx.col(.online),
+        .pulse = gn.group == 0,
+    };
+}
+
+fn graphEdgeStyle(_: ?*anyopaque, ctx: *const d.Ctx, index: usize, e: lk.graph.Edge) lk.graph.EdgeStyle {
+    const b_grp = graph_nodes[e.b % graph_nodes.len].group;
+    const is_relay = b_grp == 2;
+    return .{
+        .color = if (e.a == 0) ctx.col(.online) else if (is_relay) ctx.col(.idle) else ctx.col(.accent),
+        .thickness = if (e.a == 0) 1.6 else 1.15,
+        .dashed = is_relay and (index % 2 == 0),
+        .pulse = e.a == 0 or (index % 4 == 0),
+    };
+}
+
+fn cenaGrafo(_: *App, ctx: *d.Ctx) void {
+    const dl = ctx.dl;
+    fundo(ctx, ctx.win);
+
+    // Moldura de app moderna.
+    const win: d.Rect = .{ .x = 24, .y = 20, .w = W - 48, .h = H - 40 };
+    cartao(ctx, win);
+
+    // Barra superior com título, slidingTabs e status pills.
+    const bar: d.Rect = .{ .x = win.x, .y = win.y, .w = win.w, .h = 54 };
+    d.rectFlags(dl, bar, ctx.col(.rail).alpha(0.78), ctx.th.radius + 4, c.ImDrawFlags_RoundTop);
+    d.line(dl, bar.x, bar.bottom(), bar.right(), bar.bottom(), ctx.col(.border), 1);
+    windowDots(dl, bar.x + 20, bar.y + 27);
+    d.text(dl, font(ctx, .bold), 15.5, bar.x + 74, d.centerY(bar, 15.5), ctx.col(.text), tr("Mapa de Topologia & Grafo", "Topology & Force Graph"));
+
+    const mode_r: d.Rect = .{ .x = bar.x + 310, .y = bar.y + 10, .w = 246, .h = 34 };
+    if (lk.motion.slidingTabs(ctx, dl, lk.id("gmode", 0), mode_r, &.{ tr("Rede Mesh", "Mesh Net"), tr("Curvas Bézier", "Curved") }, Estado.gr_mode, &Estado.gr_tabs)) |i| {
+        Estado.gr_mode = i;
+    }
+
+    var rx = bar.right() - 18;
+    const p2_txt = tr("20 nós · 23 links", "20 nodes · 23 links");
+    rx -= comp.pillWidth(ctx, p2_txt, false);
+    _ = comp.pill(ctx, dl, rx, bar.y + 16, ctx.col(.accent), p2_txt, false);
+    rx -= 10;
+    const p1_txt = tr("Malha ativa", "Mesh live");
+    rx -= comp.pillWidth(ctx, p1_txt, true);
+    _ = comp.pill(ctx, dl, rx, bar.y + 16, ctx.col(.online), p1_txt, true);
+
+    // Painel principal do grafo (esquerda) + inspetor do nó selecionado (direita).
+    const side_w: f32 = 340;
+    const g_area: d.Rect = .{ .x = win.x + 16, .y = bar.bottom() + 16, .w = win.w - side_w - 44, .h = win.h - bar.h - 32 };
+    d.rect(dl, g_area, ctx.col(.bg).alpha(0.62), 12);
+    d.border(dl, g_area, ctx.col(.border), 12, 1);
+
+    // Barra flutuante de busca dentro do grafo.
+    const search_r: d.Rect = .{ .x = g_area.x + 14, .y = g_area.y + 14, .w = 260, .h = 34 };
+    _ = comp.textField(ctx, dl, lk.id("gsearch", 0), search_r, &Estado.gr_search, .{
+        .hint = tr("Filtrar nós ou IPs…", "Filter nodes or IPs…"),
+        .prefix = "/",
+    });
+
+    const gr_res = lk.graph.draw(&Estado.gr, ctx, lk.id("vitrine-graph", 0), g_area, .{
+        .curved_edges = Estado.gr_mode == 1,
+        .node_style = graphNodeStyle,
+        .edge_style = graphEdgeStyle,
+    });
+
+    // Inspetor lateral (direita).
+    const side: d.Rect = .{ .x = g_area.right() + 14, .y = g_area.y, .w = side_w, .h = g_area.h };
+    d.rect(dl, side, ctx.col(.elevated).alpha(0.65), 12);
+    d.border(dl, side, ctx.col(.border), 12, 1);
+
+    const sel_idx = gr_res.hovered orelse 0;
+    const sel = graph_nodes[sel_idx % graph_nodes.len];
+    const sx = side.x + 18;
+    const sw = side.w - 36;
+    var y = side.y + 18;
+
+    // Cabeçalho com avatar + statusDot + pílula de rota.
+    comp.avatar(ctx, dl, sx + 20, y + 20, 20, sel.name, false);
+    comp.statusDot(dl, sx + 34, y + 34, 5, ctx.col(.online), ctx.col(.elevated));
+    d.text(dl, font(ctx, .bold), 15.5, sx + 52, y + 3, ctx.col(.text), sel.name);
+    d.text(dl, ctx.mono.get(.regular), 11.5, sx + 52, y + 24, ctx.col(.muted), sel.sub);
+    y += 54;
+    var px = sx;
+    px += comp.pill(ctx, dl, px, y, ctx.col(.online), tr("Túnel direto", "Direct tunnel"), true) + 8;
+    _ = comp.pill(ctx, dl, px, y, ctx.col(.accent), "ForceAtlas2", false);
+    y += 38;
+    d.line(dl, sx, y, sx + sw, y, ctx.col(.border), 1);
+    y += 14;
+
+    // Sparkline de latência.
+    d.text(dl, font(ctx, .semibold), 11.5, sx, y, ctx.col(.muted), tr("LATÊNCIA (MS) · SPARKLINE", "LATENCY (MS) · SPARKLINE"));
+    d.text(dl, ctx.mono.get(.regular), 12, sx + sw - 46, y, ctx.col(.online), "14 ms");
+    y += 22;
+    const lat_box: d.Rect = .{ .x = sx, .y = y, .w = sw, .h = 68 };
+    d.rect(dl, lat_box, ctx.col(.bg).alpha(0.55), 8);
+    d.border(dl, lat_box, ctx.col(.border).alpha(0.7), 8, 1);
+    const lat_vals = [_]f32{ 21, 19, 24, 18, 16, 22, 17, 15, 19, 14, 15, 13, 16, 14 };
+    lk.motion.sparkline(dl, .{ .x = lat_box.x + 10, .y = lat_box.y + 10, .w = lat_box.w - 20, .h = lat_box.h - 20 }, &lat_vals, ctx.col(.online), .{});
+    y += 84;
+
+    // Waveform de tráfego/áudio.
+    d.text(dl, font(ctx, .semibold), 11.5, sx, y, ctx.col(.muted), tr("FLUXO DE PACOTES · WAVEFORM", "PACKET FLOW · WAVEFORM"));
+    y += 22;
+    const wf_box: d.Rect = .{ .x = sx, .y = y, .w = sw, .h = 50 };
+    d.rect(dl, wf_box, ctx.col(.bg).alpha(0.55), 8);
+    d.border(dl, wf_box, ctx.col(.border).alpha(0.7), 8, 1);
+    const wf_bars = [_]u8{ 65, 110, 185, 140, 95, 220, 250, 195, 130, 160, 235, 210, 150, 115, 190, 240, 175, 120, 90, 145, 200, 165, 105, 80 };
+    lk.motion.waveformBars(dl, .{ .x = wf_box.x + 12, .y = wf_box.y + 10, .w = wf_box.w - 24, .h = wf_box.h - 20 }, &wf_bars, 0.68, ctx.col(.accent), ctx.col(.faint).alpha(0.45), 4);
+    y += 66;
+    d.line(dl, sx, y, sx + sw, y, ctx.col(.border), 1);
+    y += 14;
+
+    // Convite via QR Code puro (`lk.qr` + `d.qr`).
+    d.text(dl, font(ctx, .semibold), 11.5, sx, y, ctx.col(.muted), tr("CONVITE RÁPIDO · QR CODE (ISO 18004)", "QUICK INVITE · QR CODE (ISO 18004)"));
+    y += 22;
+    const qr_card: d.Rect = .{ .x = sx, .y = y, .w = sw, .h = 152 };
+    d.rect(dl, qr_card, ctx.col(.bg).alpha(0.55), 10);
+    d.border(dl, qr_card, ctx.col(.border).alpha(0.75), 10, 1);
+    if (Estado.gr_qr_ok) {
+        d.qr(dl, &Estado.gr_qr, .{ .x = qr_card.x + 14, .y = qr_card.y + 14, .w = 124, .h = 124 }, d.Rgba.hex(0x0d1117), d.Rgba.white, 8);
+    }
+    const qtx = qr_card.x + 150;
+    d.text(dl, font(ctx, .semibold), 13.5, qtx, qr_card.y + 20, ctx.col(.text), tr("Zero alocador", "Zero allocator"));
+    _ = comp.wrapText(dl, font(ctx, .regular), 12, qtx, qr_card.y + 44, qr_card.right() - qtx - 12, tr("Reed-Solomon em Zig puro (versões 1–10), desenhado direto no ImDrawList.", "Pure Zig Reed-Solomon (v1–10), rendered directly on ImDrawList."), 4, ctx.col(.muted));
+    _ = comp.pill(ctx, dl, qtx, qr_card.bottom() - 34, ctx.col(.accent), "lk.qr.encode", false);
+}
+
+// --- Cena 8: Animações, Giro 3D, FFT de Áudio, Skeletons & Overlays ---------------------
+
+fn cenaMotion(_: *App, ctx: *d.Ctx) void {
+    const dl = ctx.dl;
+    fundo(ctx, ctx.win);
+
+    d.text(dl, font(ctx, .bold), 24, 34, 22, ctx.col(.text), tr("Animações, Giro 3D, Áudio & Overlays", "Motion, 3D Flip, Audio & Overlays"));
+    d.text(dl, font(ctx, .regular), 13.5, 34, 52, ctx.col(.muted), tr("Todas as animações dormem a 0% de CPU quando assentam — e respeitam lk.anim.instant.", "Every animation sleeps at 0% CPU once settled — and respects lk.anim.instant."));
+
+    // Grade 2×2 limpa.
+    const pad: f32 = 34;
+    const gap: f32 = 18;
+    const top_y: f32 = 88;
+    const col_w = (W - pad * 2 - gap) / 2;
+    const row_h = (H - top_y - pad - gap) / 2;
+
+    // 1) Top-Left: Cartão 3D (`FlipCard`) + `softGlow` + `shade` + confete.
+    const c1: d.Rect = .{ .x = pad, .y = top_y, .w = col_w, .h = row_h };
+    cartao(ctx, c1);
+    d.text(dl, font(ctx, .semibold), 12, c1.x + 20, c1.y + 16, ctx.col(.muted), tr("GIRO 3D EM PERSPECTIVA · lk.motion.FlipCard", "3D PERSPECTIVE FLIP · lk.motion.FlipCard"));
+    const card_r: d.Rect = .{ .x = c1.x + 58, .y = c1.y + 52, .w = c1.w - 116, .h = c1.h - 102 };
+    // Holofotes suaves no fundo.
+    d.softGlow(dl, card_r.x + 40, card_r.y + 50, 72, ctx.col(.accent).alpha(0.14));
+    d.softGlow(dl, card_r.right() - 40, card_r.bottom() - 40, 80, ctx.col(.online).alpha(0.12));
+
+    const vtx_card = dl.*.VtxBuffer.Size;
+    const back = Estado.mot_flip.showingBack(ctx.now_ms);
+    const face_col = if (back) ctx.col(.online) else ctx.col(.accent);
+    d.shadow(dl, card_r, 18, 22, ctx.col(.shadow));
+    d.rect(dl, card_r, ctx.col(.overlay), 18);
+    const hdr_s0 = dl.*.VtxBuffer.Size;
+    d.rectFlags(dl, .{ .x = card_r.x, .y = card_r.y, .w = card_r.w, .h = 54 }, d.Rgba.white, 18, c.ImDrawFlags_RoundTop);
+    d.shade(dl, hdr_s0, .{ .x = card_r.x, .y = card_r.y, .w = card_r.w, .h = 54 }, face_col.alpha(0.28), ctx.col(.accent).alpha(0.06), 1, 0);
+    d.border(dl, card_r, face_col.alpha(0.7), 18, 1.5);
+    d.glow(dl, card_r, 18, face_col.alpha(0.28), 6);
+    _ = comp.pill(ctx, dl, card_r.x + 18, card_r.y + 16, face_col, if (back) tr("VERSO · RESPOSTA", "BACK · ANSWER") else tr("FRENTE · PERGUNTA", "FRONT · QUESTION"), true);
+    const main_t = if (back) tr("d.flip3d(dl, start, cx, cy, hw, θ)", "d.flip3d(dl, start, cx, cy, hw, θ)") else tr("Como girar qualquer widget em 3D?", "How to flip any widget in 3D?");
+    const mf = if (back) ctx.mono.get(.regular) else font(ctx, .bold);
+    const mfs: f32 = if (back) 15 else 18;
+    const mtw = d.width(mf, mfs, main_t);
+    d.text(dl, mf, mfs, card_r.x + (card_r.w - mtw) / 2, card_r.y + card_r.h * 0.48, ctx.col(.text), main_t);
+    const sub_t = tr("Transformação de vértices em perspectiva — sem shader extra", "Perspective vertex transform — zero extra shaders");
+    const stw = d.width(font(ctx, .regular), 12.5, sub_t);
+    d.text(dl, font(ctx, .regular), 12.5, card_r.x + (card_r.w - stw) / 2, card_r.bottom() - 38, ctx.col(.muted), sub_t);
+    Estado.mot_flip.apply(dl, vtx_card, card_r, ctx.now_ms);
+    d.text(dl, ctx.mono.get(.regular), 11.5, c1.x + 20, c1.bottom() - 28, ctx.col(.faint), "lk.draw.flip3d + lk.draw.shade + lk.draw.softGlow + lk.toast.confetti");
+
+    // 2) Top-Right: FFT Real de Áudio (`lk.audio_bands`) + Waveform (`lk.waveform`) + indicadores.
+    const c2: d.Rect = .{ .x = c1.right() + gap, .y = top_y, .w = col_w, .h = row_h };
+    cartao(ctx, c2);
+    d.text(dl, font(ctx, .semibold), 12, c2.x + 20, c2.y + 16, ctx.col(.muted), tr("ESPECTRO FFT & FORMA DE ONDA · lk.audio_bands", "FFT SPECTRUM & WAVEFORM · lk.audio_bands"));
+
+    // Gera sinal sintético multi-harmônico ao vivo e roda a FFT real de 1024 pontos!
+    var samples: [lk.audio_bands.janela]f32 = undefined;
+    const tsec: f32 = @as(f32, @floatFromInt(ctx.now_ms)) / 1000.0;
+    const f1: f32 = 180 + 90 * @sin(tsec * 2.4);
+    const f2: f32 = 720 + 260 * @cos(tsec * 1.7);
+    const f3: f32 = 2400 + 800 * @sin(tsec * 3.1);
+    for (&samples, 0..) |*s, i| {
+        const x: f32 = @as(f32, @floatFromInt(i)) / 48000.0;
+        s.* = 0.35 * @sin(std.math.tau * f1 * x) + 0.32 * @sin(std.math.tau * f2 * x) + 0.22 * @sin(std.math.tau * f3 * x);
+    }
+    var raw_bands: [lk.audio_bands.n]u8 = undefined;
+    lk.audio_bands.calcular(&samples, 48000, &raw_bands);
+    var disp_bands: [lk.audio_bands.n]u8 = undefined;
+    for (raw_bands, 0..) |b, i| {
+        const target = @as(f32, @floatFromInt(b)) / 255.0;
+        Estado.mot_bands[i] = lk.audio_bands.suavizar(Estado.mot_bands[i], target, dt);
+        disp_bands[i] = @intFromFloat(@round(std.math.clamp(Estado.mot_bands[i], 0, 1) * 255));
+    }
+
+    const eq_box: d.Rect = .{ .x = c2.x + 20, .y = c2.y + 46, .w = c2.w - 40, .h = 128 };
+    d.rect(dl, eq_box, ctx.col(.bg).alpha(0.58), 10);
+    d.border(dl, eq_box, ctx.col(.border), 10, 1);
+    // Barras do espectro com cor variando da esquerda (graves) para a direita (agudos).
+    const bn: f32 = @floatFromInt(lk.audio_bands.n);
+    const bw = (eq_box.w - 28 - 5 * (bn - 1)) / bn;
+    for (disp_bands, 0..) |v, i| {
+        const fi: f32 = @floatFromInt(i);
+        const frac = fi / (bn - 1);
+        const h = @max(6, (@as(f32, @floatFromInt(v)) / 255.0) * (eq_box.h - 26));
+        const bcol = ctx.col(.accent).mix(ctx.col(.online), frac);
+        const br: d.Rect = .{ .x = eq_box.x + 14 + fi * (bw + 5), .y = eq_box.bottom() - 12 - h, .w = bw, .h = h };
+        d.rect(dl, br, bcol, bw / 2);
+    }
+
+    // Player de waveform + tempo formatado por `lk.waveform.tempo`.
+    const pl_r: d.Rect = .{ .x = c2.x + 20, .y = eq_box.bottom() + 14, .w = c2.w - 40, .h = 62 };
+    d.rect(dl, pl_r, ctx.col(.elevated).alpha(0.7), 10);
+    d.border(dl, pl_r, ctx.col(.border), 10, 1);
+    d.circle(dl, pl_r.x + 28, pl_r.y + 31, 16, ctx.col(.accent));
+    d.arrowHead(dl, pl_r.x + 34, pl_r.y + 31, 1, 0, 10, ctx.col(.accent_text));
+    const wf_demo = [_]u8{ 40, 95, 160, 210, 180, 120, 240, 255, 190, 145, 220, 175, 110, 200, 230, 165, 130, 190, 215, 150, 100, 170, 135, 85, 60, 115, 185, 140, 90, 55 };
+    const prog = @mod(@as(f32, @floatFromInt(ctx.now_ms)) / 6000.0, 1.0);
+    lk.motion.waveformBars(dl, .{ .x = pl_r.x + 56, .y = pl_r.y + 14, .w = pl_r.w - 134, .h = 34 }, &wf_demo, prog, ctx.col(.accent), ctx.col(.faint).alpha(0.4), 3);
+    var tb: [16]u8 = undefined;
+    const tstr = lk.waveform.tempo(&tb, @intFromFloat(prog * 185_000));
+    d.text(dl, ctx.mono.get(.regular), 12, pl_r.right() - 64, d.centerY(pl_r, 12), ctx.col(.muted), tstr);
+
+    // Rodapé de c2: spinner + typingDots.
+    const fy2 = c2.bottom() - 34;
+    lk.motion.spinner(dl, c2.x + 32, fy2 + 8, 8, ctx.col(.accent), ctx.now_ms);
+    d.text(dl, font(ctx, .medium), 12.5, c2.x + 48, fy2, ctx.col(.text), tr("Sincronizando", "Syncing"));
+    lk.motion.typingDots(dl, c2.x + 190, fy2 + 8, ctx.col(.online), ctx.now_ms);
+    d.text(dl, font(ctx, .medium), 12.5, c2.x + 216, fy2, ctx.col(.muted), tr("alguém está digitando", "someone is typing"));
+
+    // 3) Bottom-Left: Skeletons pulsantes + Sparklines + TextField + SlidingTabs.
+    const c3: d.Rect = .{ .x = pad, .y = c1.bottom() + gap, .w = col_w, .h = row_h };
+    cartao(ctx, c3);
+    d.text(dl, font(ctx, .semibold), 12, c3.x + 20, c3.y + 16, ctx.col(.muted), tr("SKELETONS, SPARKLINES & CONTROLES", "SKELETONS, SPARKLINES & CONTROLS"));
+
+    _ = comp.textField(ctx, dl, lk.id("mtf", 0), .{ .x = c3.x + 20, .y = c3.y + 44, .w = 270, .h = 34 }, &Estado.mot_field, .{
+        .hint = tr("Pesquisar eventos…", "Search events…"),
+        .prefix = ">",
+    });
+    if (lk.motion.slidingTabs(ctx, dl, lk.id("mtabs", 0), .{ .x = c3.x + 302, .y = c3.y + 44, .w = c3.w - 322, .h = 34 }, &.{ "1h", "24h", "7d" }, Estado.mot_tab, &Estado.mot_tabs)) |i| {
+        Estado.mot_tab = i;
+    }
+
+    // Dois skeleton cards pulsando.
+    lk.motion.skeletonCard(ctx, dl, .{ .x = c3.x + 20, .y = c3.y + 94, .w = c3.w - 40, .h = 52 }, 0);
+    lk.motion.skeletonCard(ctx, dl, .{ .x = c3.x + 20, .y = c3.y + 154, .w = c3.w - 40, .h = 52 }, 1);
+
+    // Dois sparklines lado a lado no rodapé de c3.
+    const sp_w = (c3.w - 54) / 2;
+    const sp1: d.Rect = .{ .x = c3.x + 20, .y = c3.y + 220, .w = sp_w, .h = c3.bottom() - (c3.y + 236) };
+    const sp2: d.Rect = .{ .x = sp1.right() + 14, .y = sp1.y, .w = sp_w, .h = sp1.h };
+    d.rect(dl, sp1, ctx.col(.bg).alpha(0.55), 8);
+    d.border(dl, sp1, ctx.col(.border), 8, 1);
+    d.text(dl, font(ctx, .medium), 11, sp1.x + 10, sp1.y + 8, ctx.col(.muted), "CPU · 4.2%");
+    lk.motion.sparkline(dl, .{ .x = sp1.x + 10, .y = sp1.y + 28, .w = sp1.w - 20, .h = sp1.h - 36 }, &.{ 8, 11, 9, 14, 12, 18, 15, 11, 9, 7, 8, 6 }, ctx.col(.accent), .{});
+
+    d.rect(dl, sp2, ctx.col(.bg).alpha(0.55), 8);
+    d.border(dl, sp2, ctx.col(.border), 8, 1);
+    d.text(dl, font(ctx, .medium), 11, sp2.x + 10, sp2.y + 8, ctx.col(.muted), "FPS · 60 / idle 0");
+    lk.motion.sparkline(dl, .{ .x = sp2.x + 10, .y = sp2.y + 28, .w = sp2.w - 20, .h = sp2.h - 36 }, &.{ 60, 60, 58, 60, 60, 45, 12, 0, 0, 60, 60, 60 }, ctx.col(.online), .{});
+
+    // 4) Bottom-Right: Avatares + Pílulas + QR + ContextMenu aberto.
+    const c4: d.Rect = .{ .x = c1.right() + gap, .y = c1.bottom() + gap, .w = col_w, .h = row_h };
+    cartao(ctx, c4);
+    d.text(dl, font(ctx, .semibold), 12, c4.x + 20, c4.y + 16, ctx.col(.muted), tr("AVATARES, PÍLULAS, QR & MENU DE CONTEXTO", "AVATARS, PILLS, QR & CONTEXT MENU"));
+
+    const members = [_]struct { name: []const u8, role: []const u8, online: bool }{
+        .{ .name = "Rsha Dev", .role = "Maintainer", .online = true },
+        .{ .name = "Luna Synth", .role = "Themes", .online = true },
+        .{ .name = "Kai Mesh", .role = "Network", .online = false },
+    };
+    var my = c4.y + 46;
+    for (members) |m| {
+        const mr: d.Rect = .{ .x = c4.x + 20, .y = my, .w = 274, .h = 48 };
+        d.rect(dl, mr, ctx.col(.elevated).alpha(0.65), 10);
+        d.border(dl, mr, ctx.col(.border).alpha(0.7), 10, 1);
+        comp.avatar(ctx, dl, mr.x + 24, mr.y + 24, 16, m.name, !m.online);
+        comp.statusDot(dl, mr.x + 35, mr.y + 35, 4.5, if (m.online) ctx.col(.online) else ctx.col(.idle), ctx.col(.elevated));
+        d.text(dl, font(ctx, .semibold), 13, mr.x + 50, mr.y + 9, ctx.col(.text), m.name);
+        d.text(dl, font(ctx, .regular), 11, mr.x + 50, mr.y + 27, ctx.col(.muted), m.role);
+        const pw = comp.pillWidth(ctx, if (m.online) "Online" else "Idle", true);
+        _ = comp.pill(ctx, dl, mr.right() - pw - 10, mr.y + 13, if (m.online) ctx.col(.online) else ctx.col(.idle), if (m.online) "Online" else "Idle", true);
+        my += 56;
+    }
+
+    // QR compacto no canto inferior esquerdo de c4.
+    if (Estado.gr_qr_ok) {
+        d.qr(dl, &Estado.gr_qr, .{ .x = c4.x + 20, .y = my + 4, .w = 88, .h = 88 }, d.Rgba.hex(0x0d1117), d.Rgba.white, 8);
+    }
+    d.text(dl, font(ctx, .semibold), 13, c4.x + 120, my + 14, ctx.col(.text), "larperkit://v0.3.0");
+    d.text(dl, font(ctx, .regular), 12, c4.x + 120, my + 36, ctx.col(.muted), tr("Menu de contexto aberto ao lado →", "Context menu open on the right →"));
+    _ = comp.pill(ctx, dl, c4.x + 120, my + 62, ctx.col(.accent), "lk.tray · SDL3", true);
+
+    // Menu de contexto flutuante aberto à direita de c4.
+    const mitems = [_]lk.menu.Item{
+        .{ .label = tr("Abrir detalhes", "Open details"), .shortcut = "Enter" },
+        .{ .label = tr("Copiar convite", "Copy invite"), .shortcut = "Ctrl+C" },
+        .{ .label = tr("Enviar para bandeja", "Minimize to tray"), .shortcut = "Ctrl+H" },
+        .{ .divider = true },
+        .{ .label = tr("Desconectar nó", "Disconnect node"), .danger = true },
+    };
+    _ = Estado.mot_menu.draw(ctx, lk.id("mot-cm", 0), &mitems);
+
+    // Toasts + partículas de confete por cima de tudo.
+    lk.toast.draw(&Estado.mot_toasts, ctx);
+}
+
+// --- Animação (GIF multi-cena: Grafo → Motion/3D Flip/FFT → Troca de temas ao vivo) ----
 
 fn animacao(app: *App, dir: []const u8) !void {
+    var n: usize = 0;
+    var pb: [1024]u8 = undefined;
+
+    // ATO 1: Grafo de forças nascendo, estabilizando e mouse passando nos nós (64 quadros).
+    Estado.reset();
+    Estado.tema = noite;
+    app.now_ms = 0;
+    app.cursor = true;
+    app.down = false;
+    buildGraph(app, 6);
+    for (0..64) |k| {
+        const fk: f32 = @floatFromInt(k);
+        if (k < 24) {
+            app.mouse = .{ 880 - fk * 18, 600 - fk * 9 };
+        } else if (k < 44) {
+            // Passa por cima do hub central (acende vizinhos e esmaece resto).
+            app.mouse = .{ 448, 415 };
+        } else {
+            // Troca para curvas Bézier e tema Neon!
+            if (k == 44) {
+                Estado.gr_mode = 1;
+                Estado.tema = neon;
+            }
+            app.mouse = .{ 448 + (fk - 44) * 9, 415 - (fk - 44) * 3 };
+        }
+        const path = try std.fmt.bufPrintSentinel(&pb, "{s}/f{d:0>4}.png", .{ dir, n }, 0);
+        frame(app, cenaGrafo, path);
+        n += 1;
+    }
+
+    // ATO 2: Giro 3D do cartão + FFT ao vivo + confete + menu de contexto (58 quadros).
+    Estado.reset();
+    Estado.tema = neon;
+    app.now_ms = 0;
+    app.cursor = false;
+    app.mouse = .{ -1000, -1000 };
+    if (!Estado.gr_qr_ok) {
+        Estado.gr_qr = lk.qr.encode("larperkit://v0.3.0/demo") catch return;
+        Estado.gr_qr_ok = true;
+    }
+    Estado.mot_flip = .{ .flipped = false, .flip_ms = -10_000, .dur_ms = 520 };
+    Estado.mot_menu_open(0);
+    for (0..58) |k| {
+        if (k == 8) {
+            Estado.mot_flip.flip(app.now_ms);
+            const cols = [_]d.Rgba{ d.Rgba.hex(0x00f5a0), d.Rgba.hex(0x00d2ff), d.Rgba.hex(0xff3ea5), d.Rgba.hex(0xffb547) };
+            Estado.mot_toasts.confetti(310, 260, &cols, 42, 1.0);
+            Estado.mot_toasts.push(app.now_ms, .success, tr("Giro 3D + FFT + Confete", "3D Flip + FFT + Confetti"));
+        }
+        if (k == 32) Estado.mot_tab = 1;
+        if (k == 44) Estado.mot_flip.flip(app.now_ms);
+        const path = try std.fmt.bufPrintSentinel(&pb, "{s}/f{d:0>4}.png", .{ dir, n }, 0);
+        frame(app, cenaMotion, path);
+        n += 1;
+    }
+
+    // ATO 3: Troca de temas ao vivo nas Configurações com cursor e toasts (96 quadros).
     Estado.reset();
     Estado.tema = noite;
     app.now_ms = 0;
     app.cursor = true;
     defer app.cursor = false;
-    var n: usize = 0;
-    var pb: [1024]u8 = undefined;
     const Passo = struct { x: f32, y: f32, down: bool, quadros: usize, toast: ?[]const u8 = null };
 
     for (0..3) |_| frame(app, configuracoes, null);
-    const salvar = lk.qa.find("button:Save") orelse lk.qa.find("button:Salvar") orelse return error.SemMarca;
     const compacto = lk.qa.find("toggle:Compact mode") orelse lk.qa.find("toggle:Modo compacto") orelse return error.SemMarca;
-    const texto = lk.qa.find("slider:Text size") orelse lk.qa.find("slider:Tamanho do texto") orelse return error.SemMarca;
     const papel_r = lk.qa.find("seg:Papel") orelse return error.SemMarca;
     const terminal_r = lk.qa.find("seg:Terminal") orelse return error.SemMarca;
     const neon_r = lk.qa.find("seg:Neon") orelse return error.SemMarca;
     const noite_r = lk.qa.find("seg:Noite") orelse return error.SemMarca;
-    const knob_x = texto.x + 8 + (texto.w - 16) * (Estado.texto - 0.8) / 0.6;
 
     const passos = [_]Passo{
-        .{ .x = 1180, .y = 740, .down = false, .quadros = 1 },
-        .{ .x = salvar.x + salvar.w / 2, .y = salvar.y + salvar.h / 2, .down = false, .quadros = 16 },
-        .{ .x = salvar.x + salvar.w / 2, .y = salvar.y + salvar.h / 2, .down = false, .quadros = 8 },
-        .{ .x = compacto.right() - 24, .y = compacto.y + 16, .down = false, .quadros = 14 },
-        .{ .x = compacto.right() - 24, .y = compacto.y + 16, .down = true, .quadros = 3 },
-        .{ .x = compacto.right() - 24, .y = compacto.y + 16, .down = false, .quadros = 12 },
-        .{ .x = knob_x, .y = texto.y + texto.h / 2, .down = false, .quadros = 12 },
-        .{ .x = knob_x, .y = texto.y + texto.h / 2, .down = true, .quadros = 3 },
-        .{ .x = knob_x + 110, .y = texto.y + texto.h / 2, .down = true, .quadros = 16 },
-        .{ .x = knob_x + 110, .y = texto.y + texto.h / 2, .down = false, .quadros = 6 },
-        .{ .x = papel_r.x + papel_r.w / 2, .y = papel_r.y + papel_r.h / 2, .down = false, .quadros = 14 },
-        .{ .x = papel_r.x + papel_r.w / 2, .y = papel_r.y + papel_r.h / 2, .down = true, .quadros = 3 },
-        .{ .x = papel_r.x + papel_r.w / 2, .y = papel_r.y + papel_r.h / 2, .down = false, .quadros = 18, .toast = tr("Tema: Papel", "Theme: Paper") },
-        .{ .x = terminal_r.x + terminal_r.w / 2, .y = terminal_r.y + terminal_r.h / 2, .down = false, .quadros = 10 },
-        .{ .x = terminal_r.x + terminal_r.w / 2, .y = terminal_r.y + terminal_r.h / 2, .down = true, .quadros = 3 },
-        .{ .x = terminal_r.x + terminal_r.w / 2, .y = terminal_r.y + terminal_r.h / 2, .down = false, .quadros = 18, .toast = tr("Tema: Terminal", "Theme: Terminal") },
-        .{ .x = neon_r.x + neon_r.w / 2, .y = neon_r.y + neon_r.h / 2, .down = false, .quadros = 10 },
-        .{ .x = neon_r.x + neon_r.w / 2, .y = neon_r.y + neon_r.h / 2, .down = true, .quadros = 3 },
-        .{ .x = neon_r.x + neon_r.w / 2, .y = neon_r.y + neon_r.h / 2, .down = false, .quadros = 18, .toast = tr("Tema: Neon", "Theme: Neon") },
-        .{ .x = noite_r.x + noite_r.w / 2, .y = noite_r.y + noite_r.h / 2, .down = false, .quadros = 12 },
-        .{ .x = noite_r.x + noite_r.w / 2, .y = noite_r.y + noite_r.h / 2, .down = true, .quadros = 3 },
-        .{ .x = noite_r.x + noite_r.w / 2, .y = noite_r.y + noite_r.h / 2, .down = false, .quadros = 22, .toast = tr("Tema: Noite", "Theme: Night") },
+        .{ .x = 960, .y = 620, .down = false, .quadros = 1 },
+        .{ .x = compacto.right() - 24, .y = compacto.y + 16, .down = false, .quadros = 10 },
+        .{ .x = compacto.right() - 24, .y = compacto.y + 16, .down = true, .quadros = 2 },
+        .{ .x = compacto.right() - 24, .y = compacto.y + 16, .down = false, .quadros = 8 },
+        .{ .x = papel_r.x + papel_r.w / 2, .y = papel_r.y + papel_r.h / 2, .down = false, .quadros = 10 },
+        .{ .x = papel_r.x + papel_r.w / 2, .y = papel_r.y + papel_r.h / 2, .down = true, .quadros = 2 },
+        .{ .x = papel_r.x + papel_r.w / 2, .y = papel_r.y + papel_r.h / 2, .down = false, .quadros = 14, .toast = tr("Tema: Papel", "Theme: Paper") },
+        .{ .x = terminal_r.x + terminal_r.w / 2, .y = terminal_r.y + terminal_r.h / 2, .down = false, .quadros = 8 },
+        .{ .x = terminal_r.x + terminal_r.w / 2, .y = terminal_r.y + terminal_r.h / 2, .down = true, .quadros = 2 },
+        .{ .x = terminal_r.x + terminal_r.w / 2, .y = terminal_r.y + terminal_r.h / 2, .down = false, .quadros = 14, .toast = tr("Tema: Terminal", "Theme: Terminal") },
+        .{ .x = neon_r.x + neon_r.w / 2, .y = neon_r.y + neon_r.h / 2, .down = false, .quadros = 8 },
+        .{ .x = neon_r.x + neon_r.w / 2, .y = neon_r.y + neon_r.h / 2, .down = true, .quadros = 2 },
+        .{ .x = neon_r.x + neon_r.w / 2, .y = neon_r.y + neon_r.h / 2, .down = false, .quadros = 14, .toast = tr("Tema: Neon", "Theme: Neon") },
+        .{ .x = noite_r.x + noite_r.w / 2, .y = noite_r.y + noite_r.h / 2, .down = false, .quadros = 8 },
+        .{ .x = noite_r.x + noite_r.w / 2, .y = noite_r.y + noite_r.h / 2, .down = true, .quadros = 2 },
+        .{ .x = noite_r.x + noite_r.w / 2, .y = noite_r.y + noite_r.h / 2, .down = false, .quadros = 14, .toast = tr("Tema: Noite", "Theme: Night") },
     };
     var from: [2]f32 = .{ passos[0].x, passos[0].y };
     for (passos) |p| {

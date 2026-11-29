@@ -15,6 +15,7 @@ const anim = @import("anim.zig");
 const fx = @import("fx.zig");
 const qa = @import("qa.zig");
 const insp = @import("../inspect/captura.zig");
+const qr_mod = @import("../core/qr.zig");
 
 pub const Rgba = theme_mod.Rgba;
 pub const Rect = layout.Rect;
@@ -534,6 +535,17 @@ pub fn easeOut(t: f32) f32 {
     return 1 - u * u * u;
 }
 
+/// Alias explícito para `easeOut` (cúbica de saída).
+pub fn easeOutCubic(t: f32) f32 {
+    return easeOut(t);
+}
+
+/// Curva cúbica suave na entrada e na saída (ótima para giros e transições).
+pub fn easeInOut(t: f32) f32 {
+    const k = std.math.clamp(t, 0, 1);
+    return if (k < 0.5) 4 * k * k * k else 1 - std.math.pow(f32, -2 * k + 2, 3) / 2;
+}
+
 /// Curva de entrada com leve mola além do alvo.
 pub fn easeOutBack(t: f32) f32 {
     const k = std.math.clamp(t, 0, 1);
@@ -544,6 +556,138 @@ pub fn easeOutBack(t: f32) f32 {
 
 pub fn lerp(a: f32, b: f32, t: f32) f32 {
     return a + (b - a) * t;
+}
+
+/// Mantém o laço desenhando por mais `ms` (animações por tempo, não por alvo).
+/// Respeita `anim.instant` ("reduzir movimento").
+pub fn keepAlive(ms: i64) void {
+    if (anim.instant) return;
+    anim.at(anim.now_ms + @min(ms, 16));
+    anim.active = true;
+}
+
+/// Pinta os vértices desenhados desde `start` com um degradê de `a` para `b` na direção
+/// `(dx, dy)` dentro de `r`, preservando o alfa original de cada vértice.
+pub fn shade(dl: *c.ImDrawList, start: c_int, r: Rect, a: Rgba, b: Rgba, dx: f32, dy: f32) void {
+    const vb = &dl.*.VtxBuffer;
+    if (start >= vb.Size) return;
+    const len = @max(@abs(dx) + @abs(dy), 0.0001);
+    for (vb.Data[@intCast(start)..@intCast(vb.Size)]) |*q| {
+        const fx_ = (q.pos.x - r.x) / @max(r.w, 1);
+        const fy = (q.pos.y - r.y) / @max(r.h, 1);
+        const t = std.math.clamp((fx_ * dx + fy * dy) / len, 0, 1);
+        const alpha: f32 = @as(f32, @floatFromInt((q.col >> 24) & 0xff)) / 255;
+        q.col = a.mix(b, t).col(alpha);
+    }
+}
+
+/// Brilho externo em camadas ao redor de um retângulo (foco e hover neon).
+pub fn glow(dl: *c.ImDrawList, r: Rect, radius: f32, color: Rgba, size: f32) void {
+    if (color.a <= 0.001 or size <= 0) return;
+    const steps: usize = 6;
+    for (0..steps) |i| {
+        const k = @as(f32, @floatFromInt(i + 1)) / @as(f32, @floatFromInt(steps));
+        const grow = size * k;
+        const sr: Rect = .{ .x = r.x - grow, .y = r.y - grow, .w = r.w + grow * 2, .h = r.h + grow * 2 };
+        border(dl, sr, color.alpha((1 - k) * 0.5), radius + grow, size / @as(f32, @floatFromInt(steps)) + 0.5);
+    }
+}
+
+/// Brilho redondo macio (holofote em anéis concêntricos).
+pub fn softGlow(dl: *c.ImDrawList, cx: f32, cy: f32, rad: f32, color: Rgba) void {
+    if (color.a <= 0.001 or rad <= 0) return;
+    const n: usize = 10;
+    const step_a = 1.0 / @as(f32, @floatFromInt(n));
+    for (0..n) |i| {
+        const k = 1 - @as(f32, @floatFromInt(i)) / @as(f32, @floatFromInt(n));
+        circle(dl, cx, cy, rad * k, color.alpha(step_a));
+    }
+}
+
+/// Gira em perspectiva 3D o que foi desenhado desde `start` em volta do eixo vertical em `cx`
+/// (ângulo `theta` em radianos): encolhe na horizontal e aplica profundidade no lado distante.
+pub fn flip3d(dl: *c.ImDrawList, start: c_int, cx: f32, cy: f32, half_w: f32, theta: f32) void {
+    const vb = &dl.*.VtxBuffer;
+    if (start >= vb.Size or half_w <= 0.001) return;
+    const cs = @cos(theta);
+    const sn = @sin(theta);
+    for (vb.Data[@intCast(start)..@intCast(vb.Size)]) |*p| {
+        const nx = (p.pos.x - cx) / half_w;
+        const z = nx * sn;
+        const k = 1 / (1 - 0.22 * z);
+        p.pos.x = cx + nx * cs * half_w * k;
+        p.pos.y = cy + (p.pos.y - cy) * k;
+    }
+}
+
+/// Linha tracejada de `(x1, y1)` até `(x2, y2)`.
+pub fn dashedLine(dl: *c.ImDrawList, x1: f32, y1: f32, x2: f32, y2: f32, color: Rgba, thickness: f32, dash: f32, gap: f32) void {
+    if (color.a <= 0.001 or dash <= 0) return;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = std.math.hypot(dx, dy);
+    if (len <= 0.001) return;
+    const ux = dx / len;
+    const uy = dy / len;
+    const step = dash + @max(gap, 1);
+    var t: f32 = 0;
+    while (t < len) : (t += step) {
+        const t1 = @min(t + dash, len);
+        line(dl, x1 + ux * t, y1 + uy * t, x1 + ux * t1, y1 + uy * t1, color, thickness);
+    }
+}
+
+/// Curva Bézier cúbica entre `p0` e `p3` com pontos de controle `p1` e `p2`.
+pub fn bezier(dl: *c.ImDrawList, p0: c.ImVec2, p1: c.ImVec2, p2: c.ImVec2, p3: c.ImVec2, color: Rgba, thickness: f32) void {
+    if (color.a <= 0.001) return;
+    c.ImDrawList_AddBezierCubic(dl, p0, p1, p2, p3, color.u(), thickness, 0, 0);
+}
+
+/// Desenha uma seta triangular na ponta `(tip_x, tip_y)` apontando na direção `(dir_x, dir_y)`.
+pub fn arrowHead(dl: *c.ImDrawList, tip_x: f32, tip_y: f32, dir_x: f32, dir_y: f32, size: f32, color: Rgba) void {
+    if (color.a <= 0.001 or size <= 0) return;
+    const len = std.math.hypot(dir_x, dir_y);
+    if (len <= 0.001) return;
+    const ux = dir_x / len;
+    const uy = dir_y / len;
+    const px = -uy;
+    const py = ux;
+    const pts = [3]c.ImVec2{
+        v(tip_x, tip_y),
+        v(tip_x - ux * size + px * size * 0.45, tip_y - uy * size + py * size * 0.45),
+        v(tip_x - ux * size - px * size * 0.45, tip_y - uy * size - py * size * 0.45),
+    };
+    c.ImDrawList_AddConvexPolyFilled(dl, &pts, 3, color.u(), 0);
+}
+
+/// Desenha um `lk.qr.Qr` nítido dentro de `r`, com zona quieta (moldura) em `bg` e módulos em `fg`.
+pub fn qr(dl: *c.ImDrawList, q: *const qr_mod.Qr, r: Rect, fg: Rgba, bg: Rgba, rounding: f32) void {
+    if (q.size == 0 or r.w <= 0 or r.h <= 0) return;
+    rect(dl, r, bg, rounding);
+    const side = @min(r.w, r.h);
+    const cells: f32 = @floatFromInt(@as(usize, q.size) + 4); // 2 módulos de zona quieta de cada lado
+    const cell = @floor(side / cells);
+    if (cell < 1) return;
+    const total = cell * @as(f32, @floatFromInt(q.size));
+    const ox = @round(r.x + (r.w - total) / 2);
+    const oy = @round(r.y + (r.h - total) / 2);
+    const col = fg.u();
+    for (0..q.size) |y| {
+        const py = oy + @as(f32, @floatFromInt(y)) * cell;
+        var x: usize = 0;
+        while (x < q.size) {
+            if (!q.get(x, y)) {
+                x += 1;
+                continue;
+            }
+            // Junta módulos escuros seguidos na mesma linha num único retângulo (muito menos vértices).
+            const x0 = x;
+            while (x < q.size and q.get(x, y)) : (x += 1) {}
+            const px0 = ox + @as(f32, @floatFromInt(x0)) * cell;
+            const px1 = ox + @as(f32, @floatFromInt(x)) * cell;
+            c.ImDrawList_AddRectFilledEx(dl, v(px0, py), v(px1, py + cell), col, 0, 0);
+        }
+    }
 }
 
 /// Rolagem suave: a roda mexe no alvo e a posição chega nele com easing.

@@ -57,7 +57,7 @@ in both repositories.
 | `src/ui/camada.zig` | |
 | `src/ui/carimbo.zig` | |
 | `src/ui/display_text.zig` | |
-| `pendente/src/ui/dropdown.zig` | |
+| `src/ui/dropdown.zig` | moved out of `pendente/` |
 | `pendente/src/ui/font_blocks.zig` | |
 | `pendente/src/ui/font_metrics.cpp` | |
 | `pendente/src/ui/font_names.zig` | |
@@ -115,6 +115,13 @@ in both repositories.
 | `src/theme/cli.zig` | `--theme-schema`, `--theme-check`, `--theme-lsp` CLI runner |
 | `src/inspect/doca.zig` | Dock layout reservation (`right`/`bottom`/`floating`) |
 | `src/ui/wallpaper.zig` | Decoupled from larperCord settings/cache using `stb_image` + `lk.window.wake` |
+| `src/ui/dropdown.zig` | Moved out of `pendente/`, decoupled using `core/bandeja.zig` `placePopup` |
+| `src/core/audio_onda.zig` | Pure PCM RMS waveform accumulator, downsampling and seek math |
+| `src/core/audio_bandas.zig` | Pure 1024-pt FFT + 24 log frequency bands + meter smoothing |
+| `src/core/bandeja.zig` | Pure SNI tray pipe protocol + popup/menu placement (`core/bandeja.zig` + `core/janela.zig`) |
+| `src/ui/motion.zig` | `typingDots`, `enterPopup`, pulsing skeletons (combined with larperNotes & larperRadmin) |
+| `src/ui/menu.zig` | Animated right-click context menu (inspired by `popup.zig` and `larperRadmin`) |
+| `src/platform/tray.zig` | Cross-platform SDL3 system tray wrapper (inspired by `platform/tray.zig` and `larperRadmin`) |
 
 ## larperNotes
 
@@ -135,7 +142,24 @@ Adapted into app-independent kit modules (2026-11-28):
 | `src/ui/dialog.zig` | `src/plugins/ui.zig` | Generic modal dialogs (`confirm`, `prompt`, `choose`) |
 | `src/ui/images.zig` | `src/ui/images.zig` | Async SDL3 + `stb_image` GPU texture cache with `lk.window.wake` |
 | `src/ui/sound.zig` | `src/ui/sound.zig` | Optional SDL3 subtle UI sound playback backed by `core/synth.zig` |
-| `src/ui/draw.zig` | `src/ui/draw.zig` | Added `veil`, `ring`, `hramp`, `vramp`, `easeOutBack`, `lerp`, `Scroll`, `transformVertsXY` |
+| `src/ui/draw.zig` | `src/ui/draw.zig` | Added `veil`, `ring`, `hramp`, `vramp`, `easeOutCubic`, `easeInOut`, `easeOutBack`, `lerp`, `keepAlive`, `shade`, `glow`, `softGlow`, `flip3d`, `dashedLine`, `bezier`, `arrowHead`, `qr`, `Scroll`, `transformVertsXY` |
+| `src/core/camera.zig` | `src/ui/graph.zig`, `src/ui/canvas_view.zig` | Pure 2D pan/zoom/anchored-zoom/fly-to camera |
+| `src/core/graph_sim.zig` | `src/ui/graph.zig` | Unified ForceAtlas2-style simulation (merged with `larperRadmin/src/gui/grafo.zig`) |
+| `src/ui/graph.zig` | `src/ui/graph.zig` | Interactive force-directed graph widget (merged with `larperRadmin/src/gui/grafo.zig`) |
+| `src/ui/motion.zig` | `src/ui/flashcards.zig`, `src/ui/editor.zig` | `FlipCard` 3D flip, `stagger`, `enterItem`, `Spring` |
+
+## larperRadmin
+
+Adapted into app-independent kit modules (2026-11-28):
+
+| Path here | Path there | Notes |
+| --- | --- | --- |
+| `src/core/qr.zig` | `src/qr.zig` | Pure Zig ISO/IEC 18004 QR Code encoder (versions 1–10, level M, zero allocator) |
+| `src/core/graph_sim.zig` | `src/gui/grafo.zig` | Custom per-edge spring lengths, adaptive grid, position preservation |
+| `src/ui/graph.zig` | `src/gui/grafo.zig` | Priority pill labels, adaptive 2×2 grid, click-vs-drag detection |
+| `src/ui/motion.zig` | `src/gui/ui.zig`, `src/gui/pecas.zig` | `spinner`, `skeletonCard`, `sparkline`, `Sheet` bottom sheet, `slidingTabs` |
+| `src/ui/components.zig` | `src/gui/pecas.zig` | `pill`, `pillWidth`, `avatar`, `statusDot`, `roleColor`, `textField` |
+| `src/platform/tray.zig` | `src/gui/main.zig` | SDL3 `SDL_CreateTray` wrapper and `CloseGuard` minimize-to-tray filter |
 
 ### Test fixtures
 

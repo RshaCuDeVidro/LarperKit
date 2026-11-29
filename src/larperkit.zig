@@ -55,12 +55,18 @@ pub const wallpaper = @import("ui/wallpaper.zig");
 // --- Janela -------------------------------------------------------------------------
 /// A janela e o laço que dorme quando nada muda: `lk.window.run(…)`, `lk.window.wake(…)`.
 pub const window = @import("platform/window.zig");
+/// Ícone e menu na bandeja do sistema (Linux e Windows via SDL3) + protocolo puro SNI.
+pub const tray = @import("platform/tray.zig");
 
 // --- Componentes ---------------------------------------------------------------------
 /// Ids por nome para os clicáveis: `lk.ids.id("salvar", 0)`.
 pub const ids = @import("ui/ids.zig");
 pub const id = ids.id;
 pub const components = @import("ui/components.zig");
+pub const motion = @import("ui/motion.zig");
+pub const graph = @import("ui/graph.zig");
+pub const dropdown = @import("ui/dropdown.zig");
+pub const menu = @import("ui/menu.zig");
 pub const toast = @import("ui/toast.zig");
 pub const palette = @import("ui/palette.zig");
 pub const color_picker = @import("ui/color_picker.zig");
@@ -71,6 +77,12 @@ pub const images = @import("ui/images.zig");
 pub const sound = @import("ui/sound.zig");
 
 // --- Utilidades puras (sem SDL/ImGui) ------------------------------------------------
+pub const camera = @import("core/camera.zig");
+pub const graph_sim = @import("core/graph_sim.zig");
+pub const qr = @import("core/qr.zig");
+pub const waveform = @import("core/audio_onda.zig");
+pub const audio_bands = @import("core/audio_bandas.zig");
+pub const tray_proto = @import("core/bandeja.zig");
 pub const debounce = @import("core/debounce.zig");
 pub const png = @import("core/png_escrita.zig");
 pub const keybind = @import("core/combinacao.zig");

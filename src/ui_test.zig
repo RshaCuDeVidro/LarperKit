@@ -548,3 +548,181 @@ test "images.fromMemory decodifica PNG gerado por lk.png.encode" {
     try testing.expectEqual(@as(f32, 8), img.w);
     try testing.expectEqual(@as(f32, 6), img.h);
 }
+
+test "grafo de forças, motion, flip 3D, sheet, slidingTabs, dropdown, menu, QR e widgets ociosos" {
+    var h = try Harness.init(tema);
+    defer h.deinit();
+    h.mouse(-1000, -1000, false);
+
+    const qr_code = try lk.qr.encode("https://github.com/RshaCuDeVidro/LarperKit");
+
+    const S = struct {
+        var now: i64 = 1000;
+        var gr: lk.graph.State = .{};
+        var flip: lk.motion.FlipCard = .{};
+        var sheet: lk.motion.Sheet = .{};
+        var stabs: lk.motion.SlidingTabsState = .{};
+        var stab_sel: usize = 0;
+        var ctx_menu: lk.menu.ContextMenu = .{};
+        var menu_picked: ?usize = null;
+        var dd_picked: ?usize = null;
+        var tf_buf: [64]u8 = @splat(0);
+        var qr_val: lk.qr.Qr = undefined;
+        var show_spin: bool = false;
+
+        fn nodeStyle(_: ?*anyopaque, ctx: *const d.Ctx, idx: usize, _: lk.graph.Node) lk.graph.NodeStyle {
+            const labels = [_][]const u8{ "Hub", "Alpha", "Beta", "Orphan" };
+            return .{
+                .label = labels[idx % labels.len],
+                .accent_ring = idx == 0,
+                .color = if (idx == 0) ctx.col(.accent) else ctx.col(.online),
+            };
+        }
+
+        fn f(ctx: *d.Ctx) void {
+            ctx.now_ms = now;
+            lk.anim.now_ms = now;
+            const dl = ctx.dl;
+
+            // Grafo de forças.
+            _ = lk.graph.draw(&gr, ctx, lk.id("g", 0), .{ .x = 20, .y = 20, .w = 340, .h = 220 }, .{
+                .node_style = nodeStyle,
+            });
+
+            // Cartão 3D + glow + shade.
+            const cr: d.Rect = .{ .x = 380, .y = 20, .w = 180, .h = 100 };
+            const s0 = dl.*.VtxBuffer.Size;
+            d.rect(dl, cr, ctx.col(.elevated), 12);
+            d.shade(dl, s0, cr, ctx.col(.elevated), ctx.col(.surface), 1, 1);
+            d.glow(dl, cr, 12, ctx.col(.accent).alpha(0.3), 4);
+            d.softGlow(dl, cr.x + 30, cr.y + 30, 24, ctx.col(.accent).alpha(0.15));
+            flip.apply(dl, s0, cr, ctx.now_ms);
+
+            // Sparkline + waveform + QR.
+            const vals = [_]f32{ 12, 18, 15, 29, 24, 38, 34 };
+            lk.motion.sparkline(dl, .{ .x = 380, .y = 140, .w = 180, .h = 44 }, &vals, ctx.col(.accent), .{});
+            const bars = [_]u8{ 40, 120, 210, 180, 90, 255, 160, 70 };
+            lk.motion.waveformBars(dl, .{ .x = 380, .y = 196, .w = 180, .h = 36 }, &bars, 0.5, ctx.col(.accent), ctx.col(.faint), 3);
+            d.qr(dl, &qr_val, .{ .x = 580, .y = 20, .w = 110, .h = 110 }, d.Rgba.black, d.Rgba.white, 8);
+
+            // Widgets novos: pílula, avatar, statusDot, textField, slidingTabs.
+            _ = comp.pill(ctx, dl, 580, 142, ctx.col(.online), "Online", true);
+            comp.avatar(ctx, dl, 600, 186, 16, "Rsha Kit", false);
+            comp.statusDot(dl, 612, 198, 4.5, ctx.col(.online), ctx.col(.bg));
+            _ = comp.textField(ctx, dl, lk.id("tf", 0), .{ .x = 20, .y = 260, .w = 240, .h = 36 }, &tf_buf, .{
+                .hint = "Buscar",
+                .prefix = ">",
+            });
+            if (lk.motion.slidingTabs(ctx, dl, lk.id("st", 0), .{ .x = 280, .y = 260, .w = 260, .h = 36 }, &.{ "Um", "Dois" }, stab_sel, &stabs)) |i| stab_sel = i;
+
+            // Indicadores animados só quando ativos.
+            if (show_spin) {
+                lk.motion.spinner(dl, 740, 50, 10, ctx.col(.accent), ctx.now_ms);
+                lk.motion.typingDots(dl, 720, 80, ctx.col(.muted), ctx.now_ms);
+                lk.motion.skeletonCard(ctx, dl, .{ .x = 710, .y = 100, .w = 170, .h = 48 }, 0);
+            }
+
+            // Dropdown + menu de contexto + bottom sheet.
+            const anchor: d.Rect = .{ .x = 20, .y = 320, .w = 140, .h = 32 };
+            if (lk.dropdown.begin(ctx, lk.id("dd", 0), anchor, 160, 60)) |dd_val| {
+                var dd = dd_val;
+                defer dd.end();
+                if (dd.row(30, false).hit.clicked) {
+                    dd_picked = 0;
+                    lk.dropdown.close();
+                }
+                if (dd.row(30, true).hit.clicked) {
+                    dd_picked = 1;
+                    lk.dropdown.close();
+                }
+            }
+            const mitems = [_]lk.menu.Item{
+                .{ .label = "Copiar", .shortcut = "Ctrl+C" },
+                .{ .divider = true },
+                .{ .label = "Remover", .danger = true },
+            };
+            if (ctx_menu.draw(ctx, lk.id("cm", 0), &mitems)) |idx| menu_picked = idx;
+            if (sheet.begin(ctx, lk.id("sh", 0), 200)) |sh| {
+                d.text(sh.dl, ctx.ui.get(.semibold), 14, sh.body.x, sh.body.y, ctx.col(.text), "Detalhe");
+            }
+        }
+    };
+    S.qr_val = qr_code;
+    defer S.gr.deinit(testing.allocator);
+
+    const a = try S.gr.sim.addNode(testing.allocator, .{ .key = 1, .pinned = true, .radius_scale = 1.4 });
+    const b = try S.gr.sim.addNode(testing.allocator, .{ .key = 2, .x = 30, .y = 10 });
+    const c_n = try S.gr.sim.addNode(testing.allocator, .{ .key = 3, .x = -25, .y = 20 });
+    _ = try S.gr.sim.addNode(testing.allocator, .{ .key = 4 });
+    try S.gr.sim.addEdge(testing.allocator, a, b, 0);
+    try S.gr.sim.addEdge(testing.allocator, a, c_n, 70);
+
+    // Simula até estabilizar: depois disso, o grafo + widgets dormem sem pedir quadro!
+    var settled = false;
+    for (0..400) |_| {
+        S.now += 16;
+        if (!h.frame(S)) {
+            settled = true;
+            break;
+        }
+    }
+    try testing.expect(settled);
+    try testing.expect(lk.qa.find("graph-center") != null);
+    try testing.expect(lk.qa.find("field:Buscar") != null);
+    try testing.expect(lk.qa.find("stab:Dois") != null);
+
+    // SlidingTabs troca no clique.
+    const st2 = lk.qa.find("stab:Dois").?;
+    h.mouse(st2.x + 10, st2.y + 10, false);
+    _ = h.frame(S);
+    h.mouse(st2.x + 10, st2.y + 10, true);
+    _ = h.frame(S);
+    h.mouse(st2.x + 10, st2.y + 10, false);
+    _ = h.frame(S);
+    try testing.expectEqual(@as(usize, 1), S.stab_sel);
+
+    // FlipCard gira e depois assenta.
+    S.flip.flip(S.now);
+    S.now += 100;
+    try testing.expect(h.frame(S));
+    S.now += 500;
+    h.mouse(-1000, -1000, false);
+    for (0..40) |_| _ = h.frame(S);
+    try testing.expect(!h.frame(S));
+
+    // Indicadores animados pedem redesenho quando visíveis.
+    S.show_spin = true;
+    try testing.expect(h.frame(S));
+    S.show_spin = false;
+
+    // ContextMenu abre e responde ao clique num item.
+    S.ctx_menu.open(100, 100, S.now);
+    S.now += 200;
+    for (0..2) |_| _ = h.frame(S);
+    const mi = lk.qa.find("menu:Copiar").?;
+    h.mouse(mi.x + 15, mi.y + 10, false);
+    _ = h.frame(S);
+    h.mouse(mi.x + 15, mi.y + 10, true);
+    _ = h.frame(S);
+    h.mouse(mi.x + 15, mi.y + 10, false);
+    _ = h.frame(S);
+    try testing.expectEqual(@as(?usize, 0), S.menu_picked);
+    try testing.expect(!S.ctx_menu.visible);
+
+    // Dropdown abre, marca QA e fecha.
+    lk.dropdown.open(lk.id("dd", 0));
+    for (0..2) |_| _ = h.frame(S);
+    try testing.expect(lk.qa.find("dropdown") != null);
+    lk.dropdown.close();
+
+    // Sheet abre, marca QA e fecha.
+    S.sheet.show();
+    for (0..25) |_| _ = h.frame(S);
+    try testing.expect(lk.qa.find("sheet") != null);
+    S.sheet.close();
+    for (0..40) |_| _ = h.frame(S);
+    try testing.expect(!h.frame(S));
+
+    // Bandeja sem SDL_Init devolve null sem quebrar.
+    try testing.expect(lk.tray.Tray.create(.{ .tooltip = "Teste" }) == null);
+}

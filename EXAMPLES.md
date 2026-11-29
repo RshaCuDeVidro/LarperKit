@@ -13,9 +13,21 @@ are plain KDL files in [`examples/vitrine/temas`](examples/vitrine/temas).
 
 ## In motion
 
-The mouse goes over a button, turns on a switch, drags a slider and switches across all four themes live, triggering a spring toast on each change. Each change animates and then stops: when nothing moves, nothing asks for a frame.
+Three live acts in one loop: the force-directed topology graph settling, hovering neighbors and switching to curved Bézier edges; a 3D perspective card flip with real 1024-pt FFT audio spectrum bars and confetti; and live theme switching across Night, Paper, Terminal and Neon with spring toasts. Every animation sleeps at 0% CPU once settled.
 
-![The settings page in motion: a switch, a slider, four themes and toasts](docs/images/demo-en.gif)
+![Force-directed graph, 3D flip, live FFT spectrum, confetti and four themes in motion](docs/images/demo-en.gif)
+
+## Force-directed graph & network map
+
+Interactive ForceAtlas2-style physics (`lk.graph` + `lk.graph_sim` + `lk.camera`) with adaptive dot grid, mouse-anchored wheel zoom, node dragging, neighbor highlight/dimming, pulsing packets along edges, sunflower-spiral orphan ring, latency sparkline (`lk.motion.sparkline`), waveform bars (`lk.motion.waveformBars`), and an ISO 18004 QR code (`lk.qr` + `lk.draw.qr`):
+
+![Interactive force-directed graph, sparkline, waveform and QR code](docs/images/graph-en.png)
+
+## Motion, 3D flip, audio FFT & overlays
+
+3D perspective card flip (`lk.motion.FlipCard` / `lk.draw.flip3d`) with vertex shading (`shade`) and radial `softGlow`, live 24-band FFT spectrum (`lk.audio_bands`), waveform seekbar (`lk.waveform`), idle-throttled spinner & typing dots, pulsing skeleton cards, dual sparklines, sliding tabs, text field, avatars with status dots, pills, QR code, and an animated right-click context menu (`lk.menu`):
+
+![3D perspective card flip, live FFT spectrum, skeletons, avatars and context menu](docs/images/motion-en.png)
 
 ## A native workspace
 

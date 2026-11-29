@@ -3,6 +3,23 @@
 Every version of LarperKit, newest first. The API still changes whenever an app needs it to:
 pin a version in your `build.zig.zon` and read the **Breaking** list before moving to the next.
 
+## 0.3.0 (2026-11-28)
+
+- **Force-directed graph & 2D camera:**
+  - Pure ForceAtlas2-style physics engine (`lk.graph_sim`: mass repulsion, collision, custom per-edge spring lengths, sunflower-spiral orphan ring, position snapshot/restore, `alpha` cooling).
+  - Pure infinite 2D camera (`lk.camera`: mouse-anchored zoom, pan, `fitBounds`, smooth `flyTo`, adaptive dot grid spacing).
+  - Interactive graph widget (`lk.graph`: straight/curved Bézier/dashed/pulsing edges, node drag & reheat, hover neighbor highlight + dim, priority pill labels, center button, 0% CPU when settled).
+- **Motion, 3D flip & indicators (`lk.motion` + `lk.draw`):**
+  - 3D perspective card flip (`lk.motion.FlipCard` / `lk.draw.flip3d`), damped `Spring`, `stagger` / `enterItem` / `enterPopup`, `easeOutCubic`, `easeInOut`, `keepAlive`, `shade`, `glow`, `softGlow`, `dashedLine`, `bezier`, `arrowHead`.
+  - Idle-friendly animated indicators: `spinner`, `typingDots`, `skeleton`, `skeletonCard`.
+  - Compact data visuals: `sparkline`, `sparklineRange`, `waveformBars`.
+  - Overlays & controls: slide-up bottom `Sheet`, `slidingTabs` segmented pill, floating `lk.dropdown`, animated right-click `lk.menu.ContextMenu`, and `lk.components` additions (`pill`, `avatar`, `statusDot`, `roleColor`, `textField`).
+- **QR Code, audio analysis & system tray:**
+  - Zero-allocator ISO/IEC 18004 QR Code encoder (`lk.qr`, versions 1–10 level M) + crisp renderer `lk.draw.qr`.
+  - Pure audio waveform RMS accumulator (`lk.waveform`) and 1024-pt Cooley-Tukey FFT 24-band spectrum analyzer (`lk.audio_bands`).
+  - Cross-platform SDL3 system tray wrapper & close-to-tray `CloseGuard` (`lk.tray`) + pure SNI tray protocol (`lk.tray_proto`).
+- **Docs & gallery:** added `docs/GUIDE.md`, `docs/GUIDE.pt-BR.md`, `docs/API.md`; added `graph` and `motion` vitrine scenes and upgraded `demo-en.gif` / `demo-pt.gif` into a 3-act live highlight reel.
+
 ## 0.2.0 (2026-11-28)
 
 - **New components:**
